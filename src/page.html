@@ -3499,6 +3499,8 @@
       } else if (ev.ev === "ui_steps") {
         onSteps(ev);
       } else if (ev.ev === "ui_history") {
+        // With `q` it answers an app that asked for a list of its own.
+        if (ev.q) return;
         histData = ev;
         drawHistory();
       } else if ((ev.ev === "scrollback" || ev.ev === "output") && ev.id === current && term) {
