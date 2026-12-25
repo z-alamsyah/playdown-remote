@@ -92,13 +92,20 @@ const RPC_WRITE: &[&str] = &[
     "agent_login",
 ];
 
+/// What a browser may send, out of `RPC_READ`: just what the page's Folders
+/// and Meters tabs ask for. It never writes, and Playdown keeps it inside the
+/// folders that are open there, whatever else the device may do.
+const RPC_PAGE: &[&str] = &["list_dir", "stat", "read_file", "read_image_data_url", "sys_sample", "limits"];
+
 /// Largest `rpc` request forwarded (a saved file travels inside one).
 const MAX_RPC: usize = 16 * 1024 * 1024;
 
 /// Why an `rpc` request is refused here, if it is.
-fn rpc_refusal(cmd: &str, len: usize, view_only: bool) -> Option<&'static str> {
+fn rpc_refusal(cmd: &str, len: usize, page: bool, view_only: bool) -> Option<&'static str> {
     if len > MAX_RPC {
         Some("request too large")
+    } else if page && !RPC_PAGE.contains(&cmd) {
+        Some("not available in a browser")
     } else if RPC_READ.contains(&cmd) {
         None
     } else if RPC_WRITE.contains(&cmd) {
@@ -740,16 +747,12 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     st.hub.report_viewers();
     let _viewer = ViewerGuard(st.hub.clone());
 
-    // An app may ask Playdown for files and meters (`rpc`). The page never
-    // does, so a browser has no way to: not on the link of this run, not as a
-    // paired device. Held to the end: dropping it tells Playdown the app left.
-    let (asker, mut answers) = match device.as_ref().filter(|d| d.kind == Kind::App) {
-        Some(_) => {
-            let (asker, answers) = st.hub.asker();
-            (Some(asker), Some(answers))
-        }
-        None => (None, None),
-    };
+    // Playdown answers files and meters (`rpc`) to the one who asked. Held to
+    // the end: dropping it tells Playdown this device left.
+    let (asker, mut answers) = st.hub.asker();
+    // The page, on the link of this run or as a paired device: it only looks,
+    // and only into the folders open in Playdown (`RPC_PAGE`).
+    let page = !device.as_ref().is_some_and(|d| d.kind == Kind::App);
 
     let (mut tx, mut rx) = {
         use futures_util_split::split_ws;
@@ -835,13 +838,8 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
             _ = idle.tick() => {
                 if idle_expired(last_heard, std::time::Instant::now()) { break; }
             }
-            // What Playdown answered to this app, and to no other.
-            answer = async {
-                match answers.as_mut() {
-                    Some(waiting) => waiting.recv().await,
-                    None => std::future::pending().await,
-                }
-            } => {
+            // What Playdown answered to this device, and to no other.
+            answer = answers.recv() => {
                 let Some(line) = answer else { break };
                 if tx.send_text(line).await.is_err() { break; }
             }
@@ -906,24 +904,21 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
                     "ping" => {
                         if tx.send_text(r#"{"ev":"pong"}"#.to_string()).await.is_err() { break; }
                     }
-                    // One of Playdown's file or meter commands, for an app.
-                    // The answer comes back as `rpc_result` with the same `rid`.
+                    // One of Playdown's file or meter commands. The answer
+                    // comes back as `rpc_result` with the same `rid`.
                     "rpc" => {
-                        let why = match &asker {
-                            None => Some("not available on this connection"),
-                            Some(_) => rpc_refusal(req["cmd"].as_str().unwrap_or(""), text.len(), view_only)
-                                // Said now: a request that waits for Playdown would never be answered.
-                                .or_else(|| (!*st.hub.connected.lock().unwrap()).then_some("Playdown is not running")),
-                        };
-                        let Some(asker) = asker.as_ref().filter(|_| why.is_none()) else {
+                        let why = rpc_refusal(req["cmd"].as_str().unwrap_or(""), text.len(), page, view_only)
+                            // Said now: a request that waits for Playdown would never be answered.
+                            .or_else(|| (!*st.hub.connected.lock().unwrap()).then_some("Playdown is not running"));
+                        if let Some(why) = why {
                             let no = json!({ "ev": "rpc_result", "rid": req["rid"], "ok": false, "error": why });
                             if tx.send_text(no.to_string()).await.is_err() { break; }
                             continue;
-                        };
+                        }
                         // Ours, never the device's: which connection gets the
-                        // answer, and whether it may write.
+                        // answer, and whether it is held to looking.
                         req["cid"] = json!(asker.cid);
-                        req["ro"] = json!(view_only);
+                        req["ro"] = json!(page || view_only);
                         let _ = st.hub.to_bridge.send(req.to_string()).await;
                     }
                     "sessions" => {
@@ -2146,26 +2141,34 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_browser_cannot_ask_playdown_for_files() {
+    async fn a_browser_only_looks_and_only_into_open_folders() {
         let (s, mut playdown) = server_and_playdown(false).await;
         let cookie = s.pair("iPhone").await;
         let origin = s.origin();
         let mut link = s.connected(&format!("/ws?token={TOKEN}"), &[]).await;
         let mut paired = s.connected("/ws", &[("X-Forwarded-Proto", "https"), ("Origin", &origin), ("Cookie", &cookie)]).await;
+        let mut asked_as = Vec::new();
+        // Both may type into a terminal, and still ask as a device that may
+        // look only: Playdown then keeps them inside the open folders.
         for socket in [&mut link, &mut paired] {
-            say(socket, json!({ "op": "rpc", "rid": 1, "cmd": "read_file", "args": { "path": "/etc/hosts" } })).await;
-            let no = json!({ "ev": "rpc_result", "rid": 1, "ok": false, "error": "not available on this connection" });
-            assert_eq!(first_frame(socket).await, no);
-        }
-        // Nothing of it reached Playdown: the next thing it hears is this.
-        say(&mut link, json!({ "op": "sessions" })).await;
-        loop {
-            let line = playdown.line().await;
-            assert_ne!(line["op"], "rpc");
-            if line["op"] == "sessions" {
-                break;
+            for cmd in ["write_file", "delete_path", "kill_process", "workspace_open", "agent_login", "search_in_files", "agent_meters", "term_open"] {
+                say(socket, json!({ "op": "rpc", "rid": 1, "cmd": cmd, "args": { "path": "/p/a.txt" }, "ro": false })).await;
+                let no = json!({ "ev": "rpc_result", "rid": 1, "ok": false, "error": "not available in a browser" });
+                assert_eq!(first_frame(socket).await, no, "{cmd}");
             }
+            say(socket, json!({ "op": "rpc", "rid": 2, "cmd": "read_file", "args": { "path": "/etc/hosts" }, "cid": 999, "ro": false })).await;
+            let asked = playdown.next("rpc").await;
+            assert_eq!((&asked["cmd"], &asked["rid"], &asked["ro"]), (&json!("read_file"), &json!(2), &json!(true)), "the refused ones never arrived");
+            assert_ne!(asked["cid"], 999);
+            asked_as.push(asked["cid"].clone());
         }
+        assert_ne!(asked_as[0], asked_as[1]);
+        // The answer goes to the one who asked, and to no other.
+        let answer = json!({ "cid": asked_as[1], "ev": "rpc_result", "ok": false, "error": "outside the folders open in Playdown", "rid": 2 });
+        playdown.say(answer).await;
+        let got = first_frame(&mut paired).await;
+        assert_eq!((&got["ev"], &got["rid"], &got["ok"]), (&json!("rpc_result"), &json!(2), &json!(false)));
+        assert_eq!(frame_soon(&mut link).await, None);
     }
 
     #[tokio::test]
@@ -2427,25 +2430,29 @@ mod tests {
 
     #[test]
     fn only_listed_commands_pass_and_writing_needs_a_device_that_may() {
-        assert_eq!(rpc_refusal("read_file", 100, true), None);
-        assert_eq!(rpc_refusal("write_file", 100, false), None);
-        assert_eq!(rpc_refusal("write_file", 100, true), Some("this device is view-only"));
-        assert_eq!(rpc_refusal("workspace_open", 100, true), Some("this device is view-only"));
-        assert_eq!(rpc_refusal("term_open", 100, false), Some("not available remotely"));
-        assert_eq!(rpc_refusal("", 100, false), Some("not available remotely"));
-        assert_eq!(rpc_refusal("read_file", MAX_RPC + 1, false), Some("request too large"));
+        assert_eq!(rpc_refusal("read_file", 100, false, true), None);
+        assert_eq!(rpc_refusal("write_file", 100, false, false), None);
+        assert_eq!(rpc_refusal("write_file", 100, false, true), Some("this device is view-only"));
+        assert_eq!(rpc_refusal("workspace_open", 100, false, true), Some("this device is view-only"));
+        assert_eq!(rpc_refusal("term_open", 100, false, false), Some("not available remotely"));
+        assert_eq!(rpc_refusal("", 100, false, false), Some("not available remotely"));
+        assert_eq!(rpc_refusal("read_file", MAX_RPC + 1, false, false), Some("request too large"));
         assert!(RPC_READ.iter().all(|c| !RPC_WRITE.contains(c)), "nothing is both");
         // proto 5: a folder browser only reads, so a device that looks only may.
-        assert_eq!(rpc_refusal("list_dir", 100, true), None);
+        assert_eq!(rpc_refusal("list_dir", 100, false, true), None);
         // Waves 4 and 5 of playdown-mobile: three reads and one write, by class.
         for read in ["git_status", "stat", "limits", "fs_watch", "fs_unwatch", "list_dir"] {
-            assert_eq!(rpc_refusal(read, 100, true), None, "{read} only reads");
+            assert_eq!(rpc_refusal(read, 100, false, true), None, "{read} only reads");
         }
-        assert_eq!(rpc_refusal("agent_login", 100, false), None);
-        assert_eq!(rpc_refusal("agent_login", 100, true), Some("this device is view-only"));
+        for cmd in RPC_PAGE {
+            assert!(RPC_READ.contains(cmd), "{cmd}: the page only reads");
+            assert_eq!(rpc_refusal(cmd, 100, true, true), None);
+        }
+        assert_eq!(rpc_refusal("agent_login", 100, false, false), None);
+        assert_eq!(rpc_refusal("agent_login", 100, false, true), Some("this device is view-only"));
         // Not on the desktop's list either: still refused here.
         for denied in ["quota_read", "quota_auth", "open_in_browser", "is_text_file", "path_info"] {
-            assert_eq!(rpc_refusal(denied, 100, false), Some("not available remotely"), "{denied}");
+            assert_eq!(rpc_refusal(denied, 100, false, false), Some("not available remotely"), "{denied}");
         }
     }
 

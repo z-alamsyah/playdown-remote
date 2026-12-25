@@ -179,6 +179,13 @@ browser.
 
 ## On the phone
 
+- **Three tabs** at the bottom, gone while a terminal, a chat or a file is
+  open. **Terminals** is the list of sessions; a red dot on it says that one
+  needs you. **Folders** shows the folders open in Playdown: look through them
+  and read text, Markdown and pictures. Nothing can be changed there.
+  **Meters** shows the computer's CPU and memory and what is left of your
+  Claude Code and Codex limits (connect those once in Playdown's Meters), and
+  asks only while it is on screen. Folders and Meters need Playdown v0.38.0.
 - **Quick actions button** (terminal view, for one-handed use): tap it to
   fan out a ring of choices around it, or hold it and slide your finger to a
   choice and let go. Up to 4 template commands such as `/lavish`, typed with
@@ -325,12 +332,17 @@ This is pattern matching, not a guarantee:
   page without keys and its input is refused by the companion, not just hidden.
 - **Files and meters for an app** (`rpc`): an app can ask Playdown for a fixed
   list of commands: list and read files, save them, search, meters and
-  processes. A browser cannot, on the link or as a paired device. An app that
-  may look only cannot write, and reads only inside the folders that are open
-  in Playdown; both the companion and Playdown check. An app that may do
-  everything is not held to those folders: it can type in a terminal, which
+  processes. An app that may look only cannot write, and reads only inside the
+  folders that are open in Playdown; both the companion and Playdown check. An
+  app that may do everything is not held to those folders: it can type in a terminal, which
   reaches every file anyway. So on Wi-Fi, where the key can be read by others
   on the network, pair an app to look only or not at all.
+- **Files and meters for a browser**, on the link or as a paired device: only
+  what its tabs show, so listing a folder, reading a file, the computer's load
+  and the plan limits. It never writes, and it is always held to the folders
+  open in Playdown, also when it may type in a terminal. A device that may
+  look only can read everything in those folders, a `.env` file too. On plain
+  `http://` over Wi-Fi the files travel unencrypted, like the terminals.
 - **Files to keep** (`/file`): an app can copy a file to the phone, but only
   one it could read already. One that may look only gets files inside the
   folders open in Playdown, by where a path really leads. Removing the device,
