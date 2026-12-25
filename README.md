@@ -391,7 +391,7 @@ What a native app needs to pair and to connect. The port is the companion's
 **`GET /info`** needs no key and tells nothing secret:
 
 ```json
-{ "name": "my-mac", "proto": 8, "version": "0.7.0", "pairing": true }
+{ "name": "my-mac", "proto": 8, "version": "0.8.0", "pairing": true }
 ```
 
 `name` is the computer's host name without its domain, or the name given with
@@ -579,7 +579,8 @@ From proto 5 on:
 - **A folder browser.** `rpc` `list_dir` `{"path"}` (an absolute path)
   answers one level of that folder, from Playdown:
   `[{"name","path","is_dir","size","mtime","items"?}]`, folders first, `mtime`
-  in ms, `items` (folders only) the number of entries inside. A device that
+  in ms, `items` (folders only) the number of entries inside, left out where
+  counting would make macOS ask for access (the home folder). A device that
   may look only gets `outside the folders open in Playdown` for a folder
   outside the open windows. An older Playdown answers
   `not available remotely`: offer a typed absolute path instead.
