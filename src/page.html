@@ -308,6 +308,15 @@
     border: 1px solid #30363d; background: #21262d; color: #58a6ff; text-decoration: none;
     font: 12.5px ui-monospace, Menlo, monospace; word-break: break-all;
   }
+  .lkrow { display: flex; margin-bottom: 8px; }
+  .lkrow .lk { flex: 1; min-width: 0; margin-bottom: 0; }
+  .lkrow button {
+    flex-shrink: 0; width: 76px; margin-left: 8px; border-radius: 9px; border: 1px solid #30363d;
+    background: #21262d; color: #e6edf3; font-size: 13.5px; font-weight: 600; font-family: inherit;
+  }
+  /* An address in the text of a chat or a file. */
+  .wl { color: #58a6ff; text-decoration: underline; word-break: break-word; }
+  .wl code { color: inherit; }
   .lk small { display: block; margin-top: 5px; color: #8d96a0; font: 12px -apple-system, sans-serif; word-break: normal; }
   /* Safari 12 (no visualViewport): xterm's hidden input stays at the top, so
      iOS has nothing to scroll into view when the keyboard opens. The page
@@ -330,10 +339,21 @@
     background: #2f6feb; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .05em;
   }
   #viewChat { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  /* The messages, with what floats over them. */
+  #chatMain { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
   #chatScroll {
     flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
     padding: 10px 12px 16px; overscroll-behavior: contain;
   }
+  /* There only while the chat has links; the last lines scroll clear of it. */
+  #linkBtn {
+    display: none; position: absolute; right: 12px; bottom: 10px; z-index: 3; width: 40px; height: 40px; padding: 0;
+    align-items: center; justify-content: center; border-radius: 50%;
+    border: 1px solid #3d444d; background: #21262d; color: #58a6ff; box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+  }
+  #linkBtn svg { width: 20px; height: 20px; }
+  #chatMain.links #linkBtn { display: flex; }
+  #chatMain.links #chatScroll { padding-bottom: 58px; }
   /* Clips the pinned message as the next one pushes it up (not over the header). */
   #pinClip { position: absolute; top: 0; left: 0; right: 0; height: 45%; overflow: hidden; z-index: 3; pointer-events: none; }
   #pinRow {
@@ -351,7 +371,7 @@
   #pinText { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #chatEmpty { color: #6e7681; font-size: 14px; text-align: center; padding: 40px 20px; }
   #toBottom {
-    position: absolute; right: 14px; bottom: 10px; z-index: 3; width: 38px; height: 38px;
+    position: absolute; left: 50%; margin-left: -19px; bottom: 10px; z-index: 3; width: 38px; height: 38px;
     border-radius: 50%; border: none; background: #1f6feb; color: #fff;
     font-size: 18px; line-height: 1; box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
   }
@@ -665,9 +685,12 @@
   </div>
 
   <div id="viewChat">
-    <div id="chatScroll"><div id="chatEmpty">Loading…</div></div>
-    <div id="pinClip"><div id="pinRow" class="hide"><button id="pinned" aria-label="Go to this message"><span id="pinText"></span></button></div></div>
-    <button id="toBottom" class="hide" aria-label="Jump to latest">↓</button>
+    <div id="chatMain">
+      <div id="chatScroll"><div id="chatEmpty">Loading…</div></div>
+      <div id="pinClip"><div id="pinRow" class="hide"><button id="pinned" aria-label="Go to this message"><span id="pinText"></span></button></div></div>
+      <button id="toBottom" class="hide" aria-label="Jump to latest">↓</button>
+      <button id="linkBtn" aria-label="Links in this chat"></button>
+    </div>
     <div id="pend"></div>
     <div id="cerr" class="hide"></div>
     <div id="runbar" class="hide"></div>
@@ -1572,44 +1595,99 @@
           atEdge = !w[2];
           j++;
         }
-        url = url.replace(/[.,;:!?*_'"]+$/, "");
-        // Drop a closing bracket the URL didn't open: "(see https://x.io)".
-        const opens = (url.match(/[([]/g) || []).length;
-        if (/[)\]]$/.test(url) && (url.match(/[)\]]/g) || []).length > opens) url = url.slice(0, -1);
-        found.push(url);
+        found.push(trimUrl(url));
       }
     });
+    return newest(found);
+  }
+  // The end of a match is often the sentence's, not the address's.
+  function trimUrl(raw) {
+    const url = raw.replace(/[.,;:!?*_'"]+$/, "");
+    // Drop a closing bracket the URL didn't open: "(see https://x.io)".
+    const opens = (url.match(/[([]/g) || []).length;
+    if (/[)\]]$/.test(url) && (url.match(/[)\]]/g) || []).length > opens) return trimUrl(url.slice(0, -1));
+    return url;
+  }
+  const isUrl = (u) => /^https?:\/\/[^/]/.test(u); // not the "https://..." of an example
+  // Each address once, the last one seen first.
+  function newest(found) {
     const seen = {};
-    return found.reverse().filter((u) => !seen[u] && (seen[u] = true)).slice(0, 12);
+    return found.filter(isUrl).reverse().filter((u) => !seen[u] && (seen[u] = true)).slice(0, 12);
+  }
+  // The addresses in turns of a chat: those in messages first, then those in
+  // the output of its tools.
+  function chatLinks(turns) {
+    const said = [], tools = [];
+    const scan = (s, into) => {
+      const text = String(s || "");
+      let m;
+      URL_RE.lastIndex = 0;
+      while ((m = URL_RE.exec(text))) into.push(trimUrl(m[0]));
+    };
+    const row = (r) => {
+      scan(r.x, said);
+      scan(r.plan, said);
+      scan(r.cmd, tools);
+      (r.kids || []).forEach(row);
+      scan(r.res, tools);
+      scan(r.out, tools);
+    };
+    for (const t of turns) {
+      scan(t.u, said);
+      (t.rows || []).forEach(row);
+    }
+    const first = newest(said);
+    return first.concat(newest(tools).filter((u) => first.indexOf(u) < 0)).slice(0, 12);
   }
   // "localhost" in a link means the computer, not this phone: point it at the
   // address this page came from. A phone that came in over the LAN also gets
   // the Tailscale address, where servers bound to localhost + Tailscale only
   // (like lavish) answer.
   const LOOPBACK = /^(https?:\/\/)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/?#]|$)/i;
+  const onHost = (url, h) => url.replace(LOOPBACK, "$1" + (h.indexOf(":") >= 0 ? `[${h}]` : h));
+  // Copy, from a tap. The clipboard API needs https; the older way works on
+  // plain http too.
+  function copyText(text, button) {
+    const said = (good) => {
+      button.textContent = good ? "Copied" : "Failed";
+      setTimeout(() => { button.textContent = "Copy"; }, 1500);
+    };
+    const ta = el("textarea", { value: text, readOnly: true });
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.setSelectionRange(0, text.length);
+    let good = false;
+    try { good = document.execCommand("copy"); } catch (e) { /* the other way, below */ }
+    document.body.removeChild(ta);
+    if (good || !(navigator.clipboard && window.isSecureContext)) return said(good);
+    navigator.clipboard.writeText(text).then(() => said(true), () => said(false));
+  }
   function linkRows(url) {
     const rows = [];
     const add = (href, note) => {
       const a = el("a", { className: "lk", href, target: "_blank", rel: "noopener noreferrer", textContent: href });
       if (note) a.appendChild(el("small", { textContent: note }));
-      rows.push(a);
+      const copy = el("button", { textContent: "Copy" });
+      copy.onclick = () => copyText(href, copy);
+      rows.push(el("div", { className: "lkrow" }, [a, copy]));
     };
     if (!LOOPBACK.test(url)) {
       add(url);
       return rows;
     }
-    const at = (h) => url.replace(LOOPBACK, "$1" + (h.indexOf(":") >= 0 ? `[${h}]` : h));
     const was = url.replace(/^https?:\/\//, "").split("/")[0];
     const here = location.hostname;
-    add(at(here), `Was ${was} on the computer. Opens only if that server accepts outside connections.`);
+    add(onHost(url, here), `Was ${was} on the computer. Opens only if that server accepts outside connections.`);
     if (tsHost && tsHost !== here && !/\.ts\.net$/i.test(here)) {
-      add(at(tsHost), "Same link over Tailscale, if the one above doesn't load. Needs Tailscale on this phone.");
+      add(onHost(url, tsHost), "Same link over Tailscale, if the one above doesn't load. Needs Tailscale on this phone.");
     }
     return rows;
   }
-  // A link tapped in the terminal.
+  // A link tapped in the terminal, or one to the computer itself in a chat.
   function showLink(url) {
     if (term) term.blur();
+    $("cin").blur();
     openSheet("Open link", linkRows(url));
   }
   function openLinks() {
@@ -1618,6 +1696,14 @@
     for (const url of findLinks()) kids.push.apply(kids, linkRows(url));
     if (!kids.length) kids.push(el("div", { className: "note", textContent: "No links in the recent output." }));
     kids.push(el("button", { className: "wide", textContent: "Show output as text", onclick: openText }));
+    openSheet("Links", kids);
+  }
+  // The same list for a chat, behind a button of its own.
+  function openChatLinks() {
+    $("cin").blur();
+    const kids = [];
+    for (const url of chatLinks(chat.turns)) kids.push.apply(kids, linkRows(url));
+    if (!kids.length) kids.push(el("div", { className: "note", textContent: "No links in this chat." }));
     openSheet("Links", kids);
   }
   // Fallback for anything the link finder misses: plain, selectable text.
@@ -1756,16 +1842,51 @@
     return n;
   }
 
-  // Markdown-lite: fenced code, headings, lists, pipe tables, `code`, **bold**.
+  // An address that can be tapped (only ever http or https, see its callers).
+  // One on the computer itself opens the sheet with the ways to reach it.
+  function webLink(url, label) {
+    const a = ce("a", "wl", label);
+    a.href = onHost(url, location.hostname);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (LOOPBACK.test(url)) a.onclick = (e) => { e.preventDefault(); showLink(url); };
+    return a;
+  }
+  // Plain text, with the addresses in it as links.
+  function linkify(parent, s) {
+    const text = String(s);
+    let at = 0, m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text))) {
+      const url = trimUrl(m[0]);
+      if (!isUrl(url)) continue;
+      if (m.index > at) parent.appendChild(document.createTextNode(text.slice(at, m.index)));
+      parent.appendChild(webLink(url, url));
+      at = URL_RE.lastIndex = m.index + url.length;
+    }
+    if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+    return parent;
+  }
+
+  // Markdown-lite: fenced code, headings, lists, pipe tables, `code`, **bold**,
+  // [links](https://...).
+  const INLINE_RE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\))/;
   function inline(parent, s) {
-    // split() puts the matches at the odd places: only those are code or bold,
-    // so a lone ` or ** in plain text stays as typed.
-    const parts = String(s).split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/);
+    // split() puts the matches at the odd places: only those are code, bold or
+    // links, so a lone ` or ** in plain text stays as typed.
+    const parts = String(s).split(INLINE_RE);
     parts.forEach((p, i) => {
       if (!p) return;
-      if (i % 2 === 0) parent.appendChild(document.createTextNode(p));
-      else if (p.charAt(0) === "`") parent.appendChild(ce("code", "", p.slice(1, -1)));
-      else parent.appendChild(ce("b", "", p.slice(2, -2)));
+      if (i % 2 === 0) linkify(parent, p);
+      else if (p.charAt(0) === "`") parent.appendChild(linkify(ce("code"), p.slice(1, -1)));
+      else if (p.charAt(0) === "[") {
+        const k = p.indexOf("](");
+        parent.appendChild(webLink(p.slice(k + 2, -1), p.slice(1, k)));
+      } else {
+        const b = ce("b");
+        inline(b, p.slice(2, -2));
+        parent.appendChild(b);
+      }
     });
   }
   function markdown(text) {
@@ -1788,13 +1909,13 @@
         while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
         i++;
         const pre = ce("pre");
-        pre.appendChild(ce("code", "", code.join("\n")));
+        pre.appendChild(linkify(ce("code"), code.join("\n")));
         root.appendChild(pre);
       } else if (/^\s*\|/.test(ln)) {
         flush();
         const rows = [];
         while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
-        root.appendChild(ce("pre", "", rows.join("\n")));
+        root.appendChild(linkify(ce("pre"), rows.join("\n")));
       } else if (/^\s*([-*]|\d+[.)])\s+/.test(ln)) {
         flush();
         const ord = /^\s*\d/.test(ln);
@@ -1850,7 +1971,7 @@
     if (t.now && !open) box.appendChild(ce("div", "now", t.now));
     if (hasBody && open) {
       const body = ce("div", "tb");
-      if (t.cmd) body.appendChild(ce("div", "blk wrap", "$ " + t.cmd));
+      if (t.cmd) body.appendChild(linkify(ce("div", "blk wrap"), "$ " + t.cmd));
       if (t.diff) body.appendChild(diffBlock(t.diff));
       if (t.todos) {
         for (const td of t.todos) {
@@ -1866,8 +1987,8 @@
         t.kids.forEach((c, i) => { const n = rowNode(c, key + "." + i); if (n) k.appendChild(n); });
         body.appendChild(k);
       }
-      if (t.res) body.appendChild(ce("div", "blk wrap", t.res));
-      if (t.out) body.appendChild(ce("div", "blk wrap", t.out));
+      if (t.res) body.appendChild(linkify(ce("div", "blk wrap"), t.res));
+      if (t.out) body.appendChild(linkify(ce("div", "blk wrap"), t.out));
       box.appendChild(body);
     }
     if (hasBody) {
@@ -1884,7 +2005,7 @@
     switch (r.t) {
       case "text": return markdown(r.x);
       case "think": return ce("div", "think", r.on ? "Thinking…" : (r.ms ? "Thought for " + Math.max(1, Math.round(r.ms / 1000)) + "s" : "Thought"));
-      case "note": return ce("div", "note" + (r.l === "error" ? " error" : ""), r.x);
+      case "note": return linkify(ce("div", "note" + (r.l === "error" ? " error" : "")), r.x == null ? "" : r.x);
       case "compact": {
         const d = ce("div", "div");
         d.appendChild(ce("span", "", "Conversation compacted"));
@@ -2236,7 +2357,7 @@
         u.appendChild(at);
       }
       if (t.c) u.appendChild(ce("span", "cmd", "/" + t.c + " "));
-      u.appendChild(document.createTextNode(t.c ? String(t.u || "").replace(new RegExp("^/" + t.c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*"), "") : t.u));
+      linkify(u, t.c ? String(t.u || "").replace(new RegExp("^/" + t.c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*"), "") : t.u == null ? "" : t.u);
       // Your messages (not commands) get pinned at the top once scrolled past.
       if (!t.c && t.div == null) {
         u.className = "ubub pin";
@@ -2815,11 +2936,15 @@
     const from = Math.max(0, Math.min(ev.from || 0, chat.turns.length));
     chat.offset = off;
     chat.turns = chat.turns.slice(0, from).concat(ev.turns || []);
+    // Looked for in what is new only: this runs several times a second.
+    if (from === 0) chat.links = false;
+    chat.links = chat.links || chatLinks(ev.turns || []).length > 0;
     chat.meta = ev.meta || chat.meta;
     chat.pending = ev.pending || [];
     if (ev.cmds) { chat.cmds = ev.cmds; drawCmds(); } // sent only when the list changed
     // Decide "following the bottom" before anything resizes the scroll area.
     chat.stick = first || nearBottom();
+    $("chatMain").className = chat.links ? "links" : "";
     drawPending(false);
     drawBar();
     drawRunBar();
@@ -2839,6 +2964,8 @@
       chat.id = id; chat.turns = []; chat.nodes = []; chat.meta = null; chat.pending = []; chat.offset = 0;
       chat.seen = false; chat.wait = true; chat.opened = new Set(); chat.steps = {}; chat.asked = {}; chat.starts = {}; pendSig = "";
       chat.cmds = [];
+      chat.links = false;
+      $("chatMain").className = "";
       drawRunBar();
       $("pinRow").className = "hide";
       chat.files = []; drawChips();
@@ -2874,6 +3001,8 @@
     svg("plus", $("plusBtn"));
     svg("mic", $("micBtn"));
     svg("up", $("csend"));
+    $("linkBtn").innerHTML = icon("link");
+    $("linkBtn").addEventListener("click", openChatLinks);
     $("csend").addEventListener("click", sendChat);
     $("cin").addEventListener("input", () => { growInput(); drawBar(); drawCmds(); });
     $("cin").addEventListener("click", drawCmds);
@@ -3701,7 +3830,7 @@
     root.appendChild(el("div", { className: "pair" }, [
       el("h2", { textContent: "Pair this device" }),
       why,
-      el("p", { textContent: "On your computer, open pairing: in Playdown under Settings → Devices → Pair a device, or type pair in the terminal where playdown-remote runs. Then type the 6-digit code here." }),
+      el("p", { textContent: "On your computer, open pairing: in Playdown under Settings → Remote → Pair a device, or type pair in the terminal where playdown-remote runs. Then type the 6-digit code here." }),
       input, button, msg,
     ]));
     pairEls = { input: input, button: button, msg: msg, why: why };

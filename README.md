@@ -204,7 +204,10 @@ browser.
 - **Links**: the terminal is drawn on a canvas, so plain text URLs can't be
   tapped. Links lists the URLs in recent output as real links, re-joins URLs
   the agent wrapped across lines, and points `localhost` links at your
-  computer. Links the agent marks as links (OSC 8, as Claude Code does) can
+  computer. Each has a **Copy** button. In a chat, addresses can be tapped right
+  in the text, and a link button at the bottom right lists them with **Copy**,
+  those in messages before those in the output of tools; it is there only while
+  the chat has links. Links the agent marks as links (OSC 8, as Claude Code does) can
   also be tapped right in the terminal. A phone that connected over the LAN
   also gets the Tailscale address of each `localhost` link, for servers that
   listen only on `localhost` and Tailscale. A server that listens only on
