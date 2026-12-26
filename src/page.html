@@ -128,15 +128,62 @@
     -webkit-user-select: text; user-select: text;
   }
   .pic { display: block; max-width: 100%; margin: 0 auto; border-radius: 8px; background: #fff; }
-  .card2 { margin-bottom: 12px; padding: 12px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 10px; font-size: 14px; }
-  .card2 .top { display: flex; align-items: baseline; font-size: 14px; }
-  .card2 .top b { flex: 1; font-weight: 600; }
-  .card2 .top span { font-weight: 700; font-size: 17px; }
-  .card2 .mnote { margin-top: 7px; color: #8d96a0; font-size: 12.5px; line-height: 1.4; }
-  .bar { height: 6px; margin-top: 9px; border-radius: 3px; background: #30363d; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 3px; background: #58a6ff; }
-  .bar.warn i { background: #d29922; }
-  .bar.bad i { background: #f85149; }
+  /* Meters, drawn as in Playdown: green, amber and red say how it is, and a
+     word next to them says it too. */
+  #viewMeters > div { max-width: 640px; margin: 0 auto; }
+  .h-ok { --st: #0aac23; --track: #17281f; --edge: #1d3a28; }
+  .h-warn { --st: #fbb315; --track: #362c17; --edge: #4d3c17; }
+  .h-critical { --st: #dc3c3d; --track: #38191d; --edge: #552428; }
+  .mt-gauges { display: flex; }
+  .mt-gauge {
+    position: relative; flex: 1; min-width: 0; padding: 14px 8px 12px; text-align: center;
+    background: #161b22; border: 1px solid var(--edge); border-radius: 14px;
+  }
+  .mt-gauge + .mt-gauge { margin-left: 10px; }
+  .mt-gauge svg { display: block; width: 100%; max-width: 132px; height: 132px; margin: 0 auto; }
+  .mt-gauge path { fill: none; stroke-width: 7; stroke: var(--track); }
+  .mt-gauge path.on { stroke: var(--st); }
+  .mt-gauge .mid { position: absolute; top: 56px; left: 0; right: 0; }
+  .mt-gauge .mid b { display: block; font: 700 27px/1.1 ui-monospace, Menlo, monospace; }
+  .mt-gauge .mid i { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: #8d96a0; }
+  .mt-sub { margin-top: -10px; font: 12.5px/1.4 ui-monospace, Menlo, monospace; color: #8d96a0; }
+  .mt-state { display: flex; align-items: center; justify-content: center; margin-top: 5px; font-size: 12.5px; color: #b6bec8; }
+  .mt-dot { flex-shrink: 0; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--st); }
+  .mt-box { margin-top: 10px; padding: 12px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 14px; }
+  .mt-line { display: flex; align-items: baseline; justify-content: space-between; }
+  .mt-line > :first-child { min-width: 0; margin-right: 10px; }
+  .mt-small { font-size: 12px; color: #8d96a0; line-height: 1.4; }
+  .mt-num { flex-shrink: 0; font: 600 14px/1.3 ui-monospace, Menlo, monospace; color: #e6edf3; }
+  .mt-num small { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #8d96a0; }
+  .mt-spark svg { display: block; width: 100%; height: 54px; margin-top: 8px; }
+  .mt-spark polyline { fill: none; stroke: #58a6ff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .mt-spark polygon { fill: rgba(88, 166, 255, .16); }
+  .mt-spark line { stroke: #30363d; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .mt-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin: 18px 2px 0; }
+  .mt-head:first-child { margin-top: -6px; }
+  .mt-head h2, .mt-fold { font-size: 11px; font-weight: 700; letter-spacing: .09em; color: #8d96a0; }
+  .mt-fold { padding: 9px 12px 9px 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+  .mt-fold svg { width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+  .mt-fold.open svg { transform: rotate(90deg); }
+  .mt-seg { display: flex; padding: 2px; border-radius: 9px; background: #21262d; }
+  .mt-seg button { padding: 5px 12px; border: 0; border-radius: 7px; background: none; color: #8d96a0; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .mt-seg button.on { background: #388bfd; color: #fff; }
+  .mt-list { padding: 2px 14px; }
+  .mt-list .mt-line { align-items: center; padding: 8px 0; }
+  .mt-list .mt-line + .mt-line { border-top: 1px solid #21262d; }
+  .mt-name { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-list .mt-line > :last-child { flex-shrink: 0; text-align: right; }
+  .mt-badge { flex-shrink: 0; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 10px; font-size: 11.5px; color: #b6bec8; background: #21262d; }
+  .mt-badge.h-ok, .mt-badge.h-warn { color: #e6edf3; background: var(--track); }
+  .mt-win { margin-top: 13px; }
+  .mt-meter { position: relative; height: 10px; margin: 7px 0 6px; border-radius: 5px; background: var(--track); }
+  .mt-meter.thin { height: 5px; }
+  .mt-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--st); }
+  /* The time left before it starts over: a bar shorter than this is being
+     used up faster than the time runs out. */
+  .mt-meter u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 1.5px; background: #e6edf3; box-shadow: 0 0 0 2px #161b22; }
+  .mt-may { color: #e6edf3; font-weight: 600; }
+  .mt-part { margin-top: 14px; padding-top: 11px; border-top: 1px solid #30363d; }
   .ver { color: #484f58; font-size: 11px; text-align: center; padding: 14px 0 4px; }
   .ver button { background: none; border: 0; padding: 0; color: #6e7681; font: inherit; text-decoration: underline; cursor: pointer; }
   /* Above a list that is still showing while the computer cannot be reached. */
@@ -3535,20 +3582,44 @@
   }
 
   // --- meters ---
-  // Asked only while the tab is on screen: the computer every 3 seconds, the
-  // plan limits once a minute (Playdown reads them no more often than that).
-  const meters = { sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0 };
+  // The same picture as Playdown's own Meters. Asked only while the tab is on
+  // screen: the computer every 2 seconds (the processes only while that list
+  // is open), the terminals every 10, and the plan limits once a minute
+  // (Playdown reads them no more often than that).
+  const CPU_KEPT = 60; // readings: the last 2 minutes
+  const meters = {
+    sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0,
+    cpu: [], cpuAt: 0, procs: null, by: "cpu", open: false, terms: [], termsAt: 0, box: null,
+  };
 
   function askMeters() {
     clearTimeout(meters.timer);
     const run = ++meters.run;
     const on = () => run === meters.run && view === "meters" && !document.hidden;
     if (!on()) return;
-    rpc("sys_sample").then((r) => { meters.sys = r; meters.why = ""; }, (e) => { meters.why = e.message; }).then(() => {
+    const asked = [rpc("sys_sample").then((r) => {
+      meters.sys = r; meters.why = "";
+      if (typeof r.cpu_busy !== "number") return;
+      // After a while on another tab the line would join two far moments.
+      if (Date.now() - meters.cpuAt > 10000) meters.cpu = [];
+      meters.cpuAt = Date.now();
+      meters.cpu = meters.cpu.concat(Math.max(0, Math.min(1, r.cpu_busy))).slice(-CPU_KEPT);
+    }, (e) => { meters.why = e.message; })];
+    if (meters.open) asked.push(askProcs());
+    if (Date.now() - meters.termsAt > 10000) {
+      meters.termsAt = Date.now();
+      const ids = sessions.filter((s) => !isUi(s)).map((s) => s.id);
+      // An older Playdown or none of these terminals: the part is left out.
+      if (ids.length) asked.push(rpc("agent_meters", { ids: ids }).then((r) => { meters.terms = r || []; }, () => { meters.terms = []; }));
+      else meters.terms = [];
+    }
+    Promise.all(asked).then(() => {
       if (!on()) return;
       renderMeters();
-      // The first answer has no CPU share yet: that takes two readings.
-      if (online()) meters.timer = setTimeout(askMeters, meters.sys && meters.sys.cpu_busy === null ? 1000 : 3000);
+      // A first answer has no CPU share yet: that takes two readings.
+      const top = meters.open && meters.procs && meters.procs.rows && meters.procs.rows[0];
+      const first = (meters.sys && meters.sys.cpu_busy === null) || (top && top.cpu === null);
+      if (online()) meters.timer = setTimeout(askMeters, first ? 1000 : 2000);
     });
     if (Date.now() - meters.limitsAt < 60000) return;
     meters.limitsAt = Date.now();
@@ -3558,15 +3629,18 @@
     }).then(() => { if (view === "meters") renderMeters(); });
   }
 
-  function meterCard(label, value, share, tone, note) {
-    const kids = [el("div", { className: "top" }, [ce("b", "", label), ce("span", "", value)])];
-    if (share !== null) {
-      const fill = ce("i");
-      fill.style.width = Math.round(Math.max(0, Math.min(1, share)) * 100) + "%";
-      kids.push(el("div", { className: "bar " + tone }, [fill]));
-    }
-    if (note) kids.push(ce("div", "mnote", note));
-    return el("div", { className: "card2" }, kids);
+  function askProcs() {
+    const by = meters.by;
+    return rpc("top_processes", { by: by, limit: 10 }).then((r) => { if (by === meters.by) meters.procs = r; }, (e) => { meters.procs = { why: e.message }; });
+  }
+
+  const percent = (share) => (typeof share === "number" ? Math.round(Math.max(0, Math.min(1, share)) * 100) + "%" : "…");
+  const healthOf = (share, warn, critical) => (share >= (critical || 0.9) ? "critical" : share >= (warn || 0.7) ? "warn" : "ok");
+  const SVG = "http://www.w3.org/2000/svg";
+  function shape(tag, attrs) {
+    const n = document.createElementNS(SVG, tag);
+    for (const k of Object.keys(attrs)) n.setAttribute(k, attrs[k]);
+    return n;
   }
 
   function until(sec) {
@@ -3574,48 +3648,169 @@
     return m < 60 ? m + "m" : m < 1440 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : Math.floor(m / 1440) + "d " + Math.floor((m % 1440) / 60) + "h";
   }
 
-  function limitCard(label, w) {
-    // The reading is from before this window started over.
-    if (w.resets_at && w.resets_at * 1000 < Date.now()) return meterCard(label, "-", null, "", "Started over since the last reading.");
-    const left = Math.max(0, 100 - w.used_percentage);
-    return meterCard(label, Math.round(left) + "% left", left / 100, left <= 10 ? "bad" : left <= 30 ? "warn" : "", w.resets_at ? "Resets in " + until(w.resets_at) : "");
+  // A ring of 28 pieces over three quarters of a circle, lit up to the value.
+  const PIECES = 28;
+  function gauge(label, share, health, note) {
+    const at = (deg) => (50 + 41 * Math.cos(deg * Math.PI / 180)).toFixed(2) + " " + (50 + 41 * Math.sin(deg * Math.PI / 180)).toFixed(2);
+    const svg = shape("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+    const lit = Math.round(Math.max(0, Math.min(1, share || 0)) * PIECES), step = 270 / PIECES;
+    for (let i = 0; i < PIECES; i++) {
+      svg.appendChild(shape("path", { class: i < lit ? "on" : "", d: `M ${at(135 + i * step + 1.3)} A 41 41 0 0 1 ${at(135 + (i + 1) * step - 1.3)}` }));
+    }
+    return el("div", { className: "mt-gauge h-" + health }, [
+      svg, el("div", { className: "mid" }, [ce("b", "", percent(share)), ce("i", "", label)]), ce("div", "mt-sub", note),
+      el("div", { className: "mt-state" }, [ce("span", "mt-dot"), { ok: "Normal", warn: "Busy", critical: "Critical" }[health]]),
+    ]);
   }
 
-  function drawLimits(root, title, l, none) {
-    const box = ce("div", "sect");
-    box.appendChild(ce("h2", "", title));
-    if (l.five_hour) box.appendChild(limitCard("5-hour limit", l.five_hour));
-    if (l.seven_day) box.appendChild(limitCard("Weekly limit", l.seven_day));
-    if (!l.five_hour && !l.seven_day) box.appendChild(ce("div", "card2", none));
-    else if (l.at) box.appendChild(ce("div", "ver", "Read " + ago(l.at)));
-    root.appendChild(box);
+  function drawComputer(box) {
+    const s = meters.sys;
+    if (!s) return;
+    const last = meters.cpu.slice(-5);
+    const smooth = last.length ? last.reduce((a, b) => a + b, 0) / last.length : 0;
+    const row = el("div", { className: "mt-gauges" }, [gauge("CPU", s.cpu_busy, healthOf(smooth), s.cores ? s.cores + " cores" : "")]);
+    if (s.mem_total && typeof s.mem_used === "number") {
+      const gb = (n) => (n / 1073741824).toFixed(1), share = s.mem_used / s.mem_total;
+      // macOS says itself how it is doing: a full memory is normal there.
+      const health = s.pressure ? { warn: "warn", critical: "critical" }[s.pressure] || "ok" : healthOf(share, 0.85, 0.95);
+      row.appendChild(gauge("MEMORY", share, health, gb(s.mem_used) + "/" + gb(s.mem_total) + " GB"));
+    }
+    box.appendChild(row);
+    const svg = shape("svg", { viewBox: "0 0 60 30", preserveAspectRatio: "none", "aria-hidden": "true" });
+    svg.appendChild(shape("line", { x1: 0, x2: 60, y1: 9, y2: 9 }));
+    const n = meters.cpu.length;
+    if (n > 1) {
+      const x = (i) => (60 * (i + CPU_KEPT - n) / (CPU_KEPT - 1)).toFixed(2);
+      const line = meters.cpu.map((v, i) => x(i) + "," + (29 - v * 28).toFixed(2)).join(" ");
+      svg.appendChild(shape("polygon", { points: `${x(0)},30 ${line} ${x(n - 1)},30` }));
+      svg.appendChild(shape("polyline", { points: line }));
+    }
+    box.appendChild(el("div", { className: "mt-box mt-spark" }, [
+      el("div", { className: "mt-line" }, [ce("span", "mt-small", "CPU, last 2 min"), ce("span", "mt-num", n ? percent(smooth) : "…")]), svg,
+    ]));
+  }
+
+  // Only to look at: ending a process stays on the computer.
+  function drawProcs(box) {
+    if (!meters.open) return;
+    const p = meters.procs;
+    if (!p || p.why || !p.supported) {
+      box.appendChild(ce("div", "mt-box mt-small", !p ? "Reading…" : p.why || "Not available on this computer yet."));
+      return;
+    }
+    const mem = (n) => (n < 1073741824 ? Math.round(n / 1048576) + " MB" : (n / 1073741824).toFixed(1) + " GB");
+    const cpu = (v) => (typeof v !== "number" ? "…" : v < 0.1 ? (v * 100).toFixed(1) + "%" : Math.round(v * 100) + "%");
+    const list = ce("div", "mt-box mt-list");
+    for (const r of p.rows || []) {
+      const who = el("div", {}, [ce("span", "mt-name", r.name)]);
+      if (r.app && r.name.indexOf(r.app) !== 0) who.appendChild(ce("span", "mt-small", r.app));
+      const first = meters.by === "cpu";
+      list.appendChild(el("div", { className: "mt-line" }, [who, el("div", {}, [
+        ce("div", "mt-num", first ? cpu(r.cpu) : mem(r.mem)), ce("div", "mt-small", first ? mem(r.mem) : cpu(r.cpu) + " CPU"),
+      ])]));
+    }
+    box.appendChild(list);
+  }
+
+  // Shown as what is left: the number that decides whether to keep going.
+  function limitRow(label, w, minutes) {
+    const over = w.resets_at && w.resets_at * 1000 < Date.now();
+    const used = Math.max(0, Math.min(1, w.used_percentage / 100)), left = 1 - used;
+    const top = el("div", { className: "mt-line" }, [ce("span", "mt-small", label)]);
+    const row = el("div", { className: "mt-win h-" + (over ? "ok" : healthOf(used)) }, [top]);
+    if (over) { // the reading is from before this window started over
+      row.appendChild(ce("div", "mt-small", "Started over since the last reading."));
+      return row;
+    }
+    top.appendChild(el("span", { className: "mt-num" }, [percent(left) + " ", ce("small", "", "left")]));
+    const fill = ce("i"), bar = el("div", { className: "mt-meter" }, [fill]);
+    fill.style.width = left * 100 + "%";
+    const foot = el("div", { className: "mt-line mt-small" }, [ce("span", "", w.resets_at ? "resets in " + until(w.resets_at) : "reset time not known")]);
+    if (w.resets_at) {
+      const timeLeft = Math.max(0, Math.min(1, (w.resets_at * 1000 - Date.now()) / 60000 / minutes));
+      const mark = ce("u");
+      mark.style.left = timeLeft * 100 + "%";
+      bar.appendChild(mark);
+      // Too early in the window to judge the pace.
+      if (timeLeft < 0.9) foot.appendChild(used > 1 - timeLeft ? ce("span", "mt-may", "may run out") : ce("span", "", "on track"));
+    }
+    row.appendChild(bar); row.appendChild(foot);
+    return row;
+  }
+
+  function drawPlan(box, title, l, none, extra) {
+    const has = l.five_hour || l.seven_day;
+    const old = l.at && Date.now() / 1000 - l.at > 900;
+    const badge = has ? el("span", { className: "mt-badge h-" + (old ? "warn" : "ok") }, [ce("span", "mt-dot"), old ? "Older reading" : "Live"]) :
+      ce("span", "mt-badge", l.logged_in === false ? "Log in" : "Waiting");
+    const card = el("div", { className: "mt-box" }, [el("div", { className: "mt-line" }, [ce("b", "", title), badge])]);
+    if (l.five_hour) card.appendChild(limitRow("5-hour", l.five_hour, 300));
+    if (l.seven_day) card.appendChild(limitRow("Weekly", l.seven_day, 10080));
+    if (!has) card.appendChild(ce("div", "mt-small", none));
+    if (extra) card.appendChild(extra);
+    if (has && l.at) card.appendChild(ce("div", "mt-small mt-part", "Read " + ago(l.at)));
+    box.appendChild(card);
+  }
+
+  // How full the context of each terminal that runs Claude Code is.
+  function drawTerms() {
+    const k = (n) => (n < 1000 ? String(n) : n < 1000000 ? Math.round(n / 1000) + "k" : (n / 1000000).toFixed(1) + "M");
+    const part = ce("div", "mt-part");
+    for (const m of meters.terms) {
+      const s = sessions.find((x) => x.id === m.id);
+      if (!s || !m.context_size || typeof m.context_used !== "number") continue;
+      const share = Math.min(1, m.context_used / m.context_size), fill = ce("i");
+      fill.style.width = share * 100 + "%";
+      if (!part.firstChild) part.appendChild(ce("div", "mt-small", "Terminals, context in use"));
+      part.appendChild(el("div", { className: "mt-win h-" + healthOf(share) }, [
+        el("div", { className: "mt-line" }, [ce("span", "mt-name", name(s)), ce("span", "mt-badge", String(m.model || "").replace(/^claude-/, "") || "Claude")]),
+        el("div", { className: "mt-meter thin" }, [fill]),
+        el("div", { className: "mt-line mt-small" }, [ce("span", "", k(m.context_used) + " / " + k(m.context_size)), ce("span", "", typeof m.cost_usd === "number" ? "$" + m.cost_usd.toFixed(2) : "")]),
+      ]));
+    }
+    return part.firstChild ? part : null;
+  }
+
+  // What can be tapped is made once and stays: a tap that starts on a button
+  // drawn anew before the finger is up would be lost.
+  function metersBox() {
+    if (meters.box) return meters.box;
+    const b = meters.box = { why: ce("div"), empty: ce("div", "empty", "Loading…"), sys: ce("div"), procs: ce("div"), plans: ce("div") };
+    const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
+    b.fold = el("button", { className: "mt-fold", onclick: () => { meters.open = !meters.open; meters.procs = null; renderMeters(); askMeters(); } });
+    b.fold.innerHTML = chev;
+    b.fold.appendChild(document.createTextNode("TOP PROCESSES"));
+    b.by = {};
+    const pick = (by) => { meters.by = by; meters.procs = null; renderMeters(); askMeters(); };
+    b.seg = el("div", { className: "mt-seg" }, ["cpu", "mem"].map((by) => (b.by[by] = el("button", { textContent: by === "cpu" ? "CPU" : "RAM", onclick: () => pick(by) }))));
+    b.rest = el("div", {}, [
+      el("div", { className: "mt-head" }, [ce("h2", "", "COMPUTER")]), b.sys,
+      el("div", { className: "mt-head" }, [b.fold, b.seg]), b.procs,
+      el("div", { className: "mt-head" }, [ce("h2", "", "PLAN LIMITS")]), b.plans,
+    ]);
+    $("viewMeters").appendChild(el("div", {}, [b.why, b.empty, b.rest]));
+    return b;
   }
 
   function renderMeters() {
-    const root = $("viewMeters");
-    const at = root.scrollTop;
-    root.innerHTML = "";
-    if (meters.why) root.appendChild(ce("div", "away", meters.why));
-    const s = meters.sys, l = meters.limits;
-    if (!s && !l && !meters.why) root.appendChild(ce("div", "empty", "Loading…"));
-    if (s) {
-      const box = ce("div", "sect");
-      box.appendChild(ce("h2", "", "COMPUTER"));
-      const busy = s.cpu_busy;
-      box.appendChild(meterCard("CPU", busy === null ? "…" : Math.round(busy * 100) + "%", busy || 0, busy >= 0.9 ? "bad" : busy >= 0.7 ? "warn" : "", s.cores + " cores"));
-      if (s.mem_total && s.mem_used !== null) {
-        const gb = (n) => (n / 1073741824).toFixed(1);
-        const state = { normal: "Pressure: normal", warn: "Pressure: high", critical: "Pressure: critical" }[s.pressure] || "";
-        box.appendChild(meterCard("Memory", gb(s.mem_used) + " / " + gb(s.mem_total) + " GB", s.mem_used / s.mem_total, s.pressure === "critical" ? "bad" : s.pressure === "warn" ? "warn" : "", state));
-      }
-      root.appendChild(box);
-    }
+    const b = metersBox(), l = meters.limits;
+    const known = meters.sys || l;
+    b.why.className = meters.why ? "away" : "hide";
+    b.why.textContent = meters.why;
+    b.empty.className = known || meters.why ? "hide" : "empty";
+    b.rest.className = known ? "" : "hide";
+    b.fold.className = "mt-fold" + (meters.open ? " open" : "");
+    b.fold.setAttribute("aria-expanded", String(meters.open));
+    b.seg.className = meters.open ? "mt-seg" : "hide";
+    for (const by of Object.keys(b.by)) b.by[by].className = by === meters.by ? "on" : "";
+    b.sys.innerHTML = b.procs.innerHTML = b.plans.innerHTML = "";
+    drawComputer(b.sys);
+    drawProcs(b.procs);
     if (l) {
       const connect = (who) => `No reading yet. Open Meters in Playdown on the computer and connect ${who}.`;
-      if (l.claude) drawLimits(root, "CLAUDE CODE", l.claude, connect("Claude Code"));
-      if (l.codex) drawLimits(root, "CODEX", l.codex, l.codex.logged_in === false ? "Not logged in on the computer." : connect("Codex"));
-    } else if (meters.limitsWhy && !meters.why) root.appendChild(ce("div", "card2", "Plan limits: " + meters.limitsWhy));
-    root.scrollTop = at;
+      if (l.claude) drawPlan(b.plans, "Claude Code", l.claude, connect("Claude Code"), drawTerms());
+      if (l.codex) drawPlan(b.plans, "Codex", l.codex, l.codex.logged_in === false ? "Not logged in on the computer." : connect("Codex"));
+    } else b.plans.appendChild(ce("div", "mt-box mt-small", meters.limitsWhy || "Reading…"));
   }
 
   // --- an app on the home screen ---------------------------------------------

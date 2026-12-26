@@ -183,9 +183,11 @@ browser.
   open. **Terminals** is the list of sessions; a red dot on it says that one
   needs you. **Folders** shows the folders open in Playdown: look through them
   and read text, Markdown and pictures. Nothing can be changed there.
-  **Meters** shows the computer's CPU and memory and what is left of your
-  Claude Code and Codex limits (connect those once in Playdown's Meters), and
-  asks only while it is on screen. Folders and Meters need Playdown v0.38.0.
+  **Meters** looks like Playdown's own: CPU and memory, the CPU of the last two
+  minutes, the top processes (to look at, not to end), what is left of your
+  Claude Code and Codex limits (connect those once in Playdown's Meters) with a
+  mark for the time left, and how full the context of each Claude Code terminal
+  is. It asks only while it is on screen. Folders and Meters need Playdown v0.38.0.
 - **Quick actions button** (terminal view, for one-handed use): tap it to
   fan out a ring of choices around it, or hold it and slide your finger to a
   choice and let go. Up to 4 template commands such as `/lavish`, typed with

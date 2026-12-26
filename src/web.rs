@@ -95,7 +95,9 @@ const RPC_WRITE: &[&str] = &[
 /// What a browser may send, out of `RPC_READ`: just what the page's Folders
 /// and Meters tabs ask for. It never writes, and Playdown keeps it inside the
 /// folders that are open there, whatever else the device may do.
-const RPC_PAGE: &[&str] = &["list_dir", "stat", "read_file", "read_image_data_url", "sys_sample", "limits"];
+const RPC_PAGE: &[&str] = &[
+    "list_dir", "stat", "read_file", "read_image_data_url", "sys_sample", "limits", "top_processes", "agent_meters",
+];
 
 /// Largest `rpc` request forwarded (a saved file travels inside one).
 const MAX_RPC: usize = 16 * 1024 * 1024;
@@ -2151,7 +2153,7 @@ mod tests {
         // Both may type into a terminal, and still ask as a device that may
         // look only: Playdown then keeps them inside the open folders.
         for socket in [&mut link, &mut paired] {
-            for cmd in ["write_file", "delete_path", "kill_process", "workspace_open", "agent_login", "search_in_files", "agent_meters", "term_open"] {
+            for cmd in ["write_file", "delete_path", "kill_process", "workspace_open", "agent_login", "search_in_files", "agent_usage", "term_open"] {
                 say(socket, json!({ "op": "rpc", "rid": 1, "cmd": cmd, "args": { "path": "/p/a.txt" }, "ro": false })).await;
                 let no = json!({ "ev": "rpc_result", "rid": 1, "ok": false, "error": "not available in a browser" });
                 assert_eq!(first_frame(socket).await, no, "{cmd}");
