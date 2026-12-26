@@ -179,6 +179,13 @@ browser.
 
 ## On the phone
 
+- **Three tabs** at the bottom, gone while a terminal, a chat or a file is
+  open. **Terminals** is the list of sessions; a red dot on it says that one
+  needs you. **Folders** shows the folders open in Playdown: look through them
+  and read text, Markdown and pictures. Nothing can be changed there.
+  **Meters** shows the computer's CPU and memory and what is left of your
+  Claude Code and Codex limits (connect those once in Playdown's Meters), and
+  asks only while it is on screen. Folders and Meters need Playdown v0.38.0.
 - **Quick actions button** (terminal view, for one-handed use): tap it to
   fan out a ring of choices around it, or hold it and slide your finger to a
   choice and let go. Up to 4 template commands such as `/lavish`, typed with
@@ -197,7 +204,10 @@ browser.
 - **Links**: the terminal is drawn on a canvas, so plain text URLs can't be
   tapped. Links lists the URLs in recent output as real links, re-joins URLs
   the agent wrapped across lines, and points `localhost` links at your
-  computer. Links the agent marks as links (OSC 8, as Claude Code does) can
+  computer. Each has a **Copy** button. In a chat, addresses can be tapped right
+  in the text, and a link button at the bottom right lists them with **Copy**,
+  those in messages before those in the output of tools; it is there only while
+  the chat has links. Links the agent marks as links (OSC 8, as Claude Code does) can
   also be tapped right in the terminal. A phone that connected over the LAN
   also gets the Tailscale address of each `localhost` link, for servers that
   listen only on `localhost` and Tailscale. A server that listens only on
@@ -325,12 +335,17 @@ This is pattern matching, not a guarantee:
   page without keys and its input is refused by the companion, not just hidden.
 - **Files and meters for an app** (`rpc`): an app can ask Playdown for a fixed
   list of commands: list and read files, save them, search, meters and
-  processes. A browser cannot, on the link or as a paired device. An app that
-  may look only cannot write, and reads only inside the folders that are open
-  in Playdown; both the companion and Playdown check. An app that may do
-  everything is not held to those folders: it can type in a terminal, which
+  processes. An app that may look only cannot write, and reads only inside the
+  folders that are open in Playdown; both the companion and Playdown check. An
+  app that may do everything is not held to those folders: it can type in a terminal, which
   reaches every file anyway. So on Wi-Fi, where the key can be read by others
   on the network, pair an app to look only or not at all.
+- **Files and meters for a browser**, on the link or as a paired device: only
+  what its tabs show, so listing a folder, reading a file, the computer's load
+  and the plan limits. It never writes, and it is always held to the folders
+  open in Playdown, also when it may type in a terminal. A device that may
+  look only can read everything in those folders, a `.env` file too. On plain
+  `http://` over Wi-Fi the files travel unencrypted, like the terminals.
 - **Files to keep** (`/file`): an app can copy a file to the phone, but only
   one it could read already. One that may look only gets files inside the
   folders open in Playdown, by where a path really leads. Removing the device,
@@ -391,7 +406,7 @@ What a native app needs to pair and to connect. The port is the companion's
 **`GET /info`** needs no key and tells nothing secret:
 
 ```json
-{ "name": "my-mac", "proto": 8, "version": "0.8.0", "pairing": true }
+{ "name": "my-mac", "proto": 8, "version": "0.9.0", "pairing": true }
 ```
 
 `name` is the computer's host name without its domain, or the name given with

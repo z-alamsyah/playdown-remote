@@ -93,6 +93,50 @@
   }
   .row .x:active { background: #30363d; color: #f85149; }
   .empty { color: #6e7681; font-size: 14px; padding: 40px 20px; text-align: center; }
+
+  /* ---- the tabs at the bottom, folders and meters ---- */
+  #viewFiles, #viewMeters {
+    flex: 1; min-height: 0; display: none; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; padding: 14px 12px;
+  }
+  #tabs { display: flex; flex-shrink: 0; border-top: 1px solid #30363d; }
+  #tabs button {
+    flex: 1; padding: 8px 0 7px; background: none; border: 0; color: #8d96a0;
+    font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  #tabs button.on { color: #58a6ff; }
+  #tabs .ic { position: relative; display: block; width: 22px; height: 22px; margin: 0 auto 3px; }
+  #tabs svg { display: block; width: 22px; height: 22px; }
+  /* A session needs an answer, seen from another tab. */
+  #tabs .alert .ic::after {
+    content: ""; position: absolute; top: -2px; right: -5px; width: 9px; height: 9px;
+    border-radius: 50%; background: #f85149;
+  }
+  .crumb { display: flex; align-items: center; margin: 0 2px 10px; color: #8d96a0; font-size: 12.5px; }
+  .crumb span { flex: 1; min-width: 0; word-break: break-all; }
+  .crumb button, .more {
+    flex-shrink: 0; margin-left: 8px; padding: 7px 12px; border: 1px solid #30363d; border-radius: 8px;
+    background: #161b22; color: #e6edf3; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .more { display: block; width: 100%; margin: 10px 0 0; padding: 11px; }
+  .row .fi { flex-shrink: 0; width: 20px; height: 20px; color: #8d96a0; }
+  .row .fi.dir { color: #58a6ff; }
+  .row .fi svg { display: block; width: 20px; height: 20px; }
+  .src {
+    white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+    font: 12.5px/1.5 ui-monospace, Menlo, monospace; color: #e6edf3;
+    -webkit-user-select: text; user-select: text;
+  }
+  .pic { display: block; max-width: 100%; margin: 0 auto; border-radius: 8px; background: #fff; }
+  .card2 { margin-bottom: 12px; padding: 12px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 10px; font-size: 14px; }
+  .card2 .top { display: flex; align-items: baseline; font-size: 14px; }
+  .card2 .top b { flex: 1; font-weight: 600; }
+  .card2 .top span { font-weight: 700; font-size: 17px; }
+  .card2 .mnote { margin-top: 7px; color: #8d96a0; font-size: 12.5px; line-height: 1.4; }
+  .bar { height: 6px; margin-top: 9px; border-radius: 3px; background: #30363d; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: #58a6ff; }
+  .bar.warn i { background: #d29922; }
+  .bar.bad i { background: #f85149; }
   .ver { color: #484f58; font-size: 11px; text-align: center; padding: 14px 0 4px; }
   .ver button { background: none; border: 0; padding: 0; color: #6e7681; font: inherit; text-decoration: underline; cursor: pointer; }
   /* Above a list that is still showing while the computer cannot be reached. */
@@ -264,6 +308,15 @@
     border: 1px solid #30363d; background: #21262d; color: #58a6ff; text-decoration: none;
     font: 12.5px ui-monospace, Menlo, monospace; word-break: break-all;
   }
+  .lkrow { display: flex; margin-bottom: 8px; }
+  .lkrow .lk { flex: 1; min-width: 0; margin-bottom: 0; }
+  .lkrow button {
+    flex-shrink: 0; width: 76px; margin-left: 8px; border-radius: 9px; border: 1px solid #30363d;
+    background: #21262d; color: #e6edf3; font-size: 13.5px; font-weight: 600; font-family: inherit;
+  }
+  /* An address in the text of a chat or a file. */
+  .wl { color: #58a6ff; text-decoration: underline; word-break: break-word; }
+  .wl code { color: inherit; }
   .lk small { display: block; margin-top: 5px; color: #8d96a0; font: 12px -apple-system, sans-serif; word-break: normal; }
   /* Safari 12 (no visualViewport): xterm's hidden input stays at the top, so
      iOS has nothing to scroll into view when the keyboard opens. The page
@@ -286,10 +339,21 @@
     background: #2f6feb; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .05em;
   }
   #viewChat { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  /* The messages, with what floats over them. */
+  #chatMain { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
   #chatScroll {
     flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
     padding: 10px 12px 16px; overscroll-behavior: contain;
   }
+  /* There only while the chat has links; the last lines scroll clear of it. */
+  #linkBtn {
+    display: none; position: absolute; right: 12px; bottom: 10px; z-index: 3; width: 40px; height: 40px; padding: 0;
+    align-items: center; justify-content: center; border-radius: 50%;
+    border: 1px solid #3d444d; background: #21262d; color: #58a6ff; box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+  }
+  #linkBtn svg { width: 20px; height: 20px; }
+  #chatMain.links #linkBtn { display: flex; }
+  #chatMain.links #chatScroll { padding-bottom: 58px; }
   /* Clips the pinned message as the next one pushes it up (not over the header). */
   #pinClip { position: absolute; top: 0; left: 0; right: 0; height: 45%; overflow: hidden; z-index: 3; pointer-events: none; }
   #pinRow {
@@ -307,7 +371,7 @@
   #pinText { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #chatEmpty { color: #6e7681; font-size: 14px; text-align: center; padding: 40px 20px; }
   #toBottom {
-    position: absolute; right: 14px; bottom: 10px; z-index: 3; width: 38px; height: 38px;
+    position: absolute; left: 50%; margin-left: -19px; bottom: 10px; z-index: 3; width: 38px; height: 38px;
     border-radius: 50%; border: none; background: #1f6feb; color: #fff;
     font-size: 18px; line-height: 1; box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
   }
@@ -594,6 +658,8 @@
   <div id="err" class="hide"></div>
 
   <div id="viewList"><div class="empty">Connecting…</div></div>
+  <div id="viewFiles"></div>
+  <div id="viewMeters"></div>
 
   <div id="viewTerm">
     <main>
@@ -619,9 +685,12 @@
   </div>
 
   <div id="viewChat">
-    <div id="chatScroll"><div id="chatEmpty">Loading…</div></div>
-    <div id="pinClip"><div id="pinRow" class="hide"><button id="pinned" aria-label="Go to this message"><span id="pinText"></span></button></div></div>
-    <button id="toBottom" class="hide" aria-label="Jump to latest">↓</button>
+    <div id="chatMain">
+      <div id="chatScroll"><div id="chatEmpty">Loading…</div></div>
+      <div id="pinClip"><div id="pinRow" class="hide"><button id="pinned" aria-label="Go to this message"><span id="pinText"></span></button></div></div>
+      <button id="toBottom" class="hide" aria-label="Jump to latest">↓</button>
+      <button id="linkBtn" aria-label="Links in this chat"></button>
+    </div>
     <div id="pend"></div>
     <div id="cerr" class="hide"></div>
     <div id="runbar" class="hide"></div>
@@ -653,6 +722,8 @@
       <input type="file" id="fFile" multiple class="hide" />
     </div>
   </div>
+
+  <div id="tabs" class="hide"></div>
 
   <div id="sheetShade" class="hide"></div>
   <div id="sheet" class="hide">
@@ -1234,6 +1305,10 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     keys: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/>',
+    gauge: '<path d="M4.5 18a9 9 0 1 1 15 0M12 14l4-5"/>',
     sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const icon = (name) =>
@@ -1520,44 +1595,99 @@
           atEdge = !w[2];
           j++;
         }
-        url = url.replace(/[.,;:!?*_'"]+$/, "");
-        // Drop a closing bracket the URL didn't open: "(see https://x.io)".
-        const opens = (url.match(/[([]/g) || []).length;
-        if (/[)\]]$/.test(url) && (url.match(/[)\]]/g) || []).length > opens) url = url.slice(0, -1);
-        found.push(url);
+        found.push(trimUrl(url));
       }
     });
+    return newest(found);
+  }
+  // The end of a match is often the sentence's, not the address's.
+  function trimUrl(raw) {
+    const url = raw.replace(/[.,;:!?*_'"]+$/, "");
+    // Drop a closing bracket the URL didn't open: "(see https://x.io)".
+    const opens = (url.match(/[([]/g) || []).length;
+    if (/[)\]]$/.test(url) && (url.match(/[)\]]/g) || []).length > opens) return trimUrl(url.slice(0, -1));
+    return url;
+  }
+  const isUrl = (u) => /^https?:\/\/[^/]/.test(u); // not the "https://..." of an example
+  // Each address once, the last one seen first.
+  function newest(found) {
     const seen = {};
-    return found.reverse().filter((u) => !seen[u] && (seen[u] = true)).slice(0, 12);
+    return found.filter(isUrl).reverse().filter((u) => !seen[u] && (seen[u] = true)).slice(0, 12);
+  }
+  // The addresses in turns of a chat: those in messages first, then those in
+  // the output of its tools.
+  function chatLinks(turns) {
+    const said = [], tools = [];
+    const scan = (s, into) => {
+      const text = String(s || "");
+      let m;
+      URL_RE.lastIndex = 0;
+      while ((m = URL_RE.exec(text))) into.push(trimUrl(m[0]));
+    };
+    const row = (r) => {
+      scan(r.x, said);
+      scan(r.plan, said);
+      scan(r.cmd, tools);
+      (r.kids || []).forEach(row);
+      scan(r.res, tools);
+      scan(r.out, tools);
+    };
+    for (const t of turns) {
+      scan(t.u, said);
+      (t.rows || []).forEach(row);
+    }
+    const first = newest(said);
+    return first.concat(newest(tools).filter((u) => first.indexOf(u) < 0)).slice(0, 12);
   }
   // "localhost" in a link means the computer, not this phone: point it at the
   // address this page came from. A phone that came in over the LAN also gets
   // the Tailscale address, where servers bound to localhost + Tailscale only
   // (like lavish) answer.
   const LOOPBACK = /^(https?:\/\/)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/?#]|$)/i;
+  const onHost = (url, h) => url.replace(LOOPBACK, "$1" + (h.indexOf(":") >= 0 ? `[${h}]` : h));
+  // Copy, from a tap. The clipboard API needs https; the older way works on
+  // plain http too.
+  function copyText(text, button) {
+    const said = (good) => {
+      button.textContent = good ? "Copied" : "Failed";
+      setTimeout(() => { button.textContent = "Copy"; }, 1500);
+    };
+    const ta = el("textarea", { value: text, readOnly: true });
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.setSelectionRange(0, text.length);
+    let good = false;
+    try { good = document.execCommand("copy"); } catch (e) { /* the other way, below */ }
+    document.body.removeChild(ta);
+    if (good || !(navigator.clipboard && window.isSecureContext)) return said(good);
+    navigator.clipboard.writeText(text).then(() => said(true), () => said(false));
+  }
   function linkRows(url) {
     const rows = [];
     const add = (href, note) => {
       const a = el("a", { className: "lk", href, target: "_blank", rel: "noopener noreferrer", textContent: href });
       if (note) a.appendChild(el("small", { textContent: note }));
-      rows.push(a);
+      const copy = el("button", { textContent: "Copy" });
+      copy.onclick = () => copyText(href, copy);
+      rows.push(el("div", { className: "lkrow" }, [a, copy]));
     };
     if (!LOOPBACK.test(url)) {
       add(url);
       return rows;
     }
-    const at = (h) => url.replace(LOOPBACK, "$1" + (h.indexOf(":") >= 0 ? `[${h}]` : h));
     const was = url.replace(/^https?:\/\//, "").split("/")[0];
     const here = location.hostname;
-    add(at(here), `Was ${was} on the computer. Opens only if that server accepts outside connections.`);
+    add(onHost(url, here), `Was ${was} on the computer. Opens only if that server accepts outside connections.`);
     if (tsHost && tsHost !== here && !/\.ts\.net$/i.test(here)) {
-      add(at(tsHost), "Same link over Tailscale, if the one above doesn't load. Needs Tailscale on this phone.");
+      add(onHost(url, tsHost), "Same link over Tailscale, if the one above doesn't load. Needs Tailscale on this phone.");
     }
     return rows;
   }
-  // A link tapped in the terminal.
+  // A link tapped in the terminal, or one to the computer itself in a chat.
   function showLink(url) {
     if (term) term.blur();
+    $("cin").blur();
     openSheet("Open link", linkRows(url));
   }
   function openLinks() {
@@ -1566,6 +1696,14 @@
     for (const url of findLinks()) kids.push.apply(kids, linkRows(url));
     if (!kids.length) kids.push(el("div", { className: "note", textContent: "No links in the recent output." }));
     kids.push(el("button", { className: "wide", textContent: "Show output as text", onclick: openText }));
+    openSheet("Links", kids);
+  }
+  // The same list for a chat, behind a button of its own.
+  function openChatLinks() {
+    $("cin").blur();
+    const kids = [];
+    for (const url of chatLinks(chat.turns)) kids.push.apply(kids, linkRows(url));
+    if (!kids.length) kids.push(el("div", { className: "note", textContent: "No links in this chat." }));
     openSheet("Links", kids);
   }
   // Fallback for anything the link finder misses: plain, selectable text.
@@ -1704,16 +1842,51 @@
     return n;
   }
 
-  // Markdown-lite: fenced code, headings, lists, pipe tables, `code`, **bold**.
+  // An address that can be tapped (only ever http or https, see its callers).
+  // One on the computer itself opens the sheet with the ways to reach it.
+  function webLink(url, label) {
+    const a = ce("a", "wl", label);
+    a.href = onHost(url, location.hostname);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (LOOPBACK.test(url)) a.onclick = (e) => { e.preventDefault(); showLink(url); };
+    return a;
+  }
+  // Plain text, with the addresses in it as links.
+  function linkify(parent, s) {
+    const text = String(s);
+    let at = 0, m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text))) {
+      const url = trimUrl(m[0]);
+      if (!isUrl(url)) continue;
+      if (m.index > at) parent.appendChild(document.createTextNode(text.slice(at, m.index)));
+      parent.appendChild(webLink(url, url));
+      at = URL_RE.lastIndex = m.index + url.length;
+    }
+    if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+    return parent;
+  }
+
+  // Markdown-lite: fenced code, headings, lists, pipe tables, `code`, **bold**,
+  // [links](https://...).
+  const INLINE_RE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\))/;
   function inline(parent, s) {
-    // split() puts the matches at the odd places: only those are code or bold,
-    // so a lone ` or ** in plain text stays as typed.
-    const parts = String(s).split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/);
+    // split() puts the matches at the odd places: only those are code, bold or
+    // links, so a lone ` or ** in plain text stays as typed.
+    const parts = String(s).split(INLINE_RE);
     parts.forEach((p, i) => {
       if (!p) return;
-      if (i % 2 === 0) parent.appendChild(document.createTextNode(p));
-      else if (p.charAt(0) === "`") parent.appendChild(ce("code", "", p.slice(1, -1)));
-      else parent.appendChild(ce("b", "", p.slice(2, -2)));
+      if (i % 2 === 0) linkify(parent, p);
+      else if (p.charAt(0) === "`") parent.appendChild(linkify(ce("code"), p.slice(1, -1)));
+      else if (p.charAt(0) === "[") {
+        const k = p.indexOf("](");
+        parent.appendChild(webLink(p.slice(k + 2, -1), p.slice(1, k)));
+      } else {
+        const b = ce("b");
+        inline(b, p.slice(2, -2));
+        parent.appendChild(b);
+      }
     });
   }
   function markdown(text) {
@@ -1736,13 +1909,13 @@
         while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
         i++;
         const pre = ce("pre");
-        pre.appendChild(ce("code", "", code.join("\n")));
+        pre.appendChild(linkify(ce("code"), code.join("\n")));
         root.appendChild(pre);
       } else if (/^\s*\|/.test(ln)) {
         flush();
         const rows = [];
         while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
-        root.appendChild(ce("pre", "", rows.join("\n")));
+        root.appendChild(linkify(ce("pre"), rows.join("\n")));
       } else if (/^\s*([-*]|\d+[.)])\s+/.test(ln)) {
         flush();
         const ord = /^\s*\d/.test(ln);
@@ -1798,7 +1971,7 @@
     if (t.now && !open) box.appendChild(ce("div", "now", t.now));
     if (hasBody && open) {
       const body = ce("div", "tb");
-      if (t.cmd) body.appendChild(ce("div", "blk wrap", "$ " + t.cmd));
+      if (t.cmd) body.appendChild(linkify(ce("div", "blk wrap"), "$ " + t.cmd));
       if (t.diff) body.appendChild(diffBlock(t.diff));
       if (t.todos) {
         for (const td of t.todos) {
@@ -1814,8 +1987,8 @@
         t.kids.forEach((c, i) => { const n = rowNode(c, key + "." + i); if (n) k.appendChild(n); });
         body.appendChild(k);
       }
-      if (t.res) body.appendChild(ce("div", "blk wrap", t.res));
-      if (t.out) body.appendChild(ce("div", "blk wrap", t.out));
+      if (t.res) body.appendChild(linkify(ce("div", "blk wrap"), t.res));
+      if (t.out) body.appendChild(linkify(ce("div", "blk wrap"), t.out));
       box.appendChild(body);
     }
     if (hasBody) {
@@ -1832,7 +2005,7 @@
     switch (r.t) {
       case "text": return markdown(r.x);
       case "think": return ce("div", "think", r.on ? "Thinking…" : (r.ms ? "Thought for " + Math.max(1, Math.round(r.ms / 1000)) + "s" : "Thought"));
-      case "note": return ce("div", "note" + (r.l === "error" ? " error" : ""), r.x);
+      case "note": return linkify(ce("div", "note" + (r.l === "error" ? " error" : "")), r.x == null ? "" : r.x);
       case "compact": {
         const d = ce("div", "div");
         d.appendChild(ce("span", "", "Conversation compacted"));
@@ -2184,7 +2357,7 @@
         u.appendChild(at);
       }
       if (t.c) u.appendChild(ce("span", "cmd", "/" + t.c + " "));
-      u.appendChild(document.createTextNode(t.c ? String(t.u || "").replace(new RegExp("^/" + t.c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*"), "") : t.u));
+      linkify(u, t.c ? String(t.u || "").replace(new RegExp("^/" + t.c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*"), "") : t.u == null ? "" : t.u);
       // Your messages (not commands) get pinned at the top once scrolled past.
       if (!t.c && t.div == null) {
         u.className = "ubub pin";
@@ -2763,11 +2936,15 @@
     const from = Math.max(0, Math.min(ev.from || 0, chat.turns.length));
     chat.offset = off;
     chat.turns = chat.turns.slice(0, from).concat(ev.turns || []);
+    // Looked for in what is new only: this runs several times a second.
+    if (from === 0) chat.links = false;
+    chat.links = chat.links || chatLinks(ev.turns || []).length > 0;
     chat.meta = ev.meta || chat.meta;
     chat.pending = ev.pending || [];
     if (ev.cmds) { chat.cmds = ev.cmds; drawCmds(); } // sent only when the list changed
     // Decide "following the bottom" before anything resizes the scroll area.
     chat.stick = first || nearBottom();
+    $("chatMain").className = chat.links ? "links" : "";
     drawPending(false);
     drawBar();
     drawRunBar();
@@ -2780,13 +2957,15 @@
   function openChat(id) {
     if (chat.id && chat.id !== id) leaveChat();
     view = "chat";
-    $("viewList").style.display = "none";
+    hideTabViews();
     $("viewTerm").style.display = "none";
     $("viewChat").style.display = "flex";
     if (chat.id !== id) {
       chat.id = id; chat.turns = []; chat.nodes = []; chat.meta = null; chat.pending = []; chat.offset = 0;
       chat.seen = false; chat.wait = true; chat.opened = new Set(); chat.steps = {}; chat.asked = {}; chat.starts = {}; pendSig = "";
       chat.cmds = [];
+      chat.links = false;
+      $("chatMain").className = "";
       drawRunBar();
       $("pinRow").className = "hide";
       chat.files = []; drawChips();
@@ -2822,6 +3001,8 @@
     svg("plus", $("plusBtn"));
     svg("mic", $("micBtn"));
     svg("up", $("csend"));
+    $("linkBtn").innerHTML = icon("link");
+    $("linkBtn").addEventListener("click", openChatLinks);
     $("csend").addEventListener("click", sendChat);
     $("cin").addEventListener("input", () => { growInput(); drawBar(); drawCmds(); });
     $("cin").addEventListener("click", drawCmds);
@@ -3027,10 +3208,17 @@
 
   function renderHeader() {
     const inTerm = view === "term" || view === "chat";
-    $("back").style.display = inTerm ? "block" : "none";
-    $("brand").style.display = inTerm ? "none" : "inline";
-    $("hdrSession").style.display = inTerm ? "inline-flex" : "none";
-    $("count").textContent = inTerm ? "" : (sessions.length || "");
+    const inside = view === "files" && files.dir !== ""; // a folder or a file is open
+    $("back").style.display = inTerm || inside ? "block" : "none";
+    $("brand").style.display = inTerm || inside ? "none" : "inline";
+    $("hdrSession").style.display = inTerm || inside ? "inline-flex" : "none";
+    $("count").textContent = view === "list" ? (sessions.length || "") : "";
+    renderTabs();
+    if (inside) {
+      $("hdrName").textContent = files.open ? files.open.name : lastName(files.dir);
+      $("hdrDot").className = "hide";
+      $("hdrBadge").className = "badge hide";
+    }
     if (inTerm) {
       const s = sessions.find((x) => x.id === current);
       $("hdrName").textContent = s ? name(s) : "";
@@ -3042,7 +3230,7 @@
   function openSession(id) {
     if (view === "chat") leaveChat();
     view = "term";
-    $("viewList").style.display = "none";
+    hideTabViews();
     $("viewTerm").style.display = "flex";
     const fresh = id !== current;
     current = id;
@@ -3076,6 +3264,7 @@
     if (view === "chat") leaveChat();
     view = "list";
     $("viewTerm").style.display = "none";
+    hideTabViews();
     $("viewList").style.display = "block";
     renderList();
     renderHeader();
@@ -3083,6 +3272,350 @@
     closeSheet();
     hidePasteTip();
     if (term) term.blur(); // let the iOS keyboard close
+  }
+
+  // --- the tabs at the bottom --------------------------------------------------
+  // Terminals (the list, where this page opens), the folders open in Playdown,
+  // and meters. The bar is gone while a terminal, a chat or a file is open.
+  const TABS = {
+    list: { view: "viewList", label: "Terminals", icon: "term" },
+    files: { view: "viewFiles", label: "Folders", icon: "folder" },
+    meters: { view: "viewMeters", label: "Meters", icon: "gauge" },
+  };
+
+  function initTabs() {
+    for (const key of Object.keys(TABS)) {
+      const ic = ce("span", "ic");
+      ic.innerHTML = icon(TABS[key].icon);
+      const b = TABS[key].button = el("button", { onclick: () => showTab(key) }, [ic, TABS[key].label]);
+      $("tabs").appendChild(b);
+    }
+  }
+
+  function hideTabViews() {
+    for (const key of Object.keys(TABS)) $(TABS[key].view).style.display = "none";
+  }
+
+  function renderTabs() {
+    // Without a way in there is nothing to show but the reason, on the list.
+    const shown = TABS[view] && !(view === "files" && files.open) && !expired && gate !== "pair" && gate !== "nolink";
+    $("tabs").className = shown ? "" : "hide";
+    for (const key of Object.keys(TABS)) {
+      const waits = key === "list" && view !== "list" && sessions.some((s) => s.status === "blocked");
+      TABS[key].button.className = (key === view ? "on" : "") + (waits ? " alert" : "");
+    }
+  }
+
+  function showTab(key) {
+    if (view === key) { // tapped again: back to where the tab starts
+      if (key === "files" && files.dir) openDir("");
+      else $(TABS[key].view).scrollTop = 0;
+      return;
+    }
+    if (view === "files") keepPlace();
+    view = key;
+    hideTabViews();
+    $(TABS[key].view).style.display = "block";
+    if (key === "list") renderList();
+    if (key === "files") renderFiles(files.at[files.dir]);
+    if (key === "meters") renderMeters();
+    refreshTab();
+    renderHeader();
+  }
+
+  // Ask again for what is on screen: it was opened, the connection is back, or
+  // the phone was woken up.
+  function refreshTab() {
+    if (view === "files" && files.open) { if (files.open.why) loadFile(files.open); }
+    else if (view === "files" && files.dir) loadDir();
+    else if (view === "meters") askMeters();
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && online()) refreshTab(); });
+
+  // Playdown answers these (`rpc`). The computer lets a browser read only, and
+  // only inside the folders that are open in Playdown.
+  const asks = {};
+  let lastAsk = 0;
+  function rpc(cmd, args, ms) {
+    return new Promise((done, fail) => {
+      if (!online()) return fail(new Error(UNREACHABLE));
+      const id = ++lastAsk;
+      const late = () => { delete asks[id]; fail(new Error("Playdown did not answer. Try again, or update Playdown on the computer.")); };
+      asks[id] = { done: done, fail: fail, timer: setTimeout(late, ms || 15000) };
+      ws.send(JSON.stringify({ op: "rpc", rid: id, cmd: cmd, args: args || {} }));
+    });
+  }
+  function onAnswer(ev) {
+    const a = asks[ev.rid];
+    if (!a) return; // too late
+    delete asks[ev.rid];
+    clearTimeout(a.timer);
+    if (ev.ok) return a.done(ev.result);
+    const why = String(ev.error || "Playdown could not do that.");
+    a.fail(new Error(
+      /^not available/.test(why) ? "Playdown on the computer is too old for this. Update it there."
+      : /^outside the folders/.test(why) ? "This leads outside the folders that are open in Playdown."
+      : why));
+  }
+  // The connection is gone, and the answers with it.
+  function failAsks() {
+    for (const id of Object.keys(asks)) {
+      const a = asks[id];
+      delete asks[id];
+      clearTimeout(a.timer);
+      a.fail(new Error(UNREACHABLE));
+    }
+  }
+
+  // --- folders ---
+  const PICTURE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
+  const MARKDOWN = /\.(md|markdown|mdx)$/i;
+  const FIRST_ROWS = 400;      // rows and characters drawn at once: an old
+  const FIRST_TEXT = 200000;   // tablet takes long over more
+  const BIG_PICTURE = 5 * 1024 * 1024; // asked before it is loaded
+  let homeDir = "";
+  let places = []; // the folders open in Playdown
+  // dir: the folder on screen ("": the list of places), root: its place,
+  // open: the file on screen, seen: rows by folder, at: how far down each was.
+  const files = { dir: "", root: "", open: null, seen: {}, at: {}, why: "", all: false, run: 0 };
+
+  const lastName = (path) => path.split("/").filter(Boolean).pop() || path;
+  const tilde = (path) => (homeDir && (path + "/").indexOf(homeDir + "/") === 0 ? "~" + path.slice(homeDir.length) : path);
+
+  function setPlaces(list) {
+    places = [];
+    for (const w of list) {
+      const root = String(w.root || "").replace(/(.)\/+$/, "$1");
+      if (root && !places.some((p) => p.root === root)) places.push({ root: root, name: w.name || lastName(root), branch: w.branch || "" });
+    }
+    if (files.root && !places.some((p) => p.root === files.root)) {
+      // Closed on the computer: it cannot be read any more.
+      files.dir = files.root = ""; files.open = null; files.why = "";
+      if (view === "files") { renderFiles(0); renderHeader(); }
+    } else if (view === "files" && !files.dir) renderFiles();
+  }
+
+  function keepPlace() {
+    if (!files.open) files.at[files.dir] = $("viewFiles").scrollTop;
+  }
+
+  function openDir(dir) {
+    keepPlace();
+    files.dir = dir; files.open = null; files.why = ""; files.all = false;
+    if (!dir) files.root = "";
+    renderFiles(files.at[dir]);
+    renderHeader();
+    if (dir) loadDir();
+  }
+
+  function loadDir() {
+    const dir = files.dir, run = ++files.run;
+    rpc("list_dir", { path: dir }).then((rows) => {
+      const same = !files.why && JSON.stringify(rows) === JSON.stringify(files.seen[dir]);
+      files.seen[dir] = rows;
+      if (run !== files.run || files.dir !== dir || files.open) return;
+      files.why = "";
+      if (!same) renderFiles();
+    }, (e) => {
+      if (run !== files.run || files.dir !== dir || files.open) return;
+      files.why = e.message;
+      renderFiles();
+    });
+  }
+
+  // Back: from a file to its folder, from a folder to the one it is in.
+  function filesUp() {
+    if (files.open) {
+      files.open = null;
+      renderFiles(files.at[files.dir]);
+      renderHeader();
+      loadDir();
+    } else if (files.dir === files.root) openDir("");
+    else openDir(files.dir.slice(0, files.dir.lastIndexOf("/")) || "/");
+  }
+
+  function openFile(row) {
+    keepPlace();
+    files.open = { path: row.path, name: row.name, size: row.size, text: null, pic: "", why: "", ask: false, raw: false, all: false, busy: false };
+    renderFiles(0);
+    renderHeader();
+    loadFile(files.open);
+  }
+
+  async function loadFile(f, sure) {
+    if (f.busy) return;
+    f.busy = true; f.why = ""; f.ask = false;
+    if (sure) renderFiles();
+    try {
+      const now = await rpc("stat", { path: f.path });
+      f.size = now.size;
+      if (PICTURE.test(f.name)) {
+        if (now.size > BIG_PICTURE && !sure && !f.pic) f.ask = true;
+        else f.pic = await rpc("read_image_data_url", { path: f.path }, 60000);
+      } else if (now.text) f.text = await rpc("read_file", { path: f.path }, 60000);
+      else f.why = "This file cannot be shown here: it is not text, or it is over 2 MB.";
+    } catch (e) { f.why = e.message; }
+    f.busy = false;
+    if (files.open === f) renderFiles();
+  }
+
+  // Draws the tab. `top`: how far down to start; left as it is without one.
+  function renderFiles(top) {
+    const root = $("viewFiles");
+    const at = top === undefined ? root.scrollTop : top;
+    root.innerHTML = "";
+    if (files.open) drawFile(root, files.open);
+    else if (files.dir) drawDir(root);
+    else drawPlaces(root);
+    root.scrollTop = at;
+  }
+
+  function fileRow(name, sub, dir, open) {
+    const ic = ce("span", dir ? "fi dir" : "fi");
+    ic.innerHTML = icon(dir ? "folder" : "file");
+    return el("div", { className: "row", onclick: open }, [ic, el("div", { className: "meta" }, [ce("div", "nm", name), ce("div", "sub", sub)])]);
+  }
+
+  function crumb(path, buttons) {
+    return el("div", { className: "crumb" }, [ce("span", "", tilde(path))].concat(buttons));
+  }
+
+  function drawPlaces(root) {
+    if (!places.length) {
+      root.appendChild(ce("div", "empty", online() ? "No folder is open in Playdown. Open one on the computer and it shows here." : UNREACHABLE));
+      return;
+    }
+    for (const p of places) {
+      const go = () => { files.root = p.root; openDir(p.root); };
+      root.appendChild(fileRow(p.name, tilde(p.root) + (p.branch ? " · " + p.branch : ""), true, go));
+    }
+  }
+
+  function drawDir(root) {
+    const rows = files.seen[files.dir];
+    root.appendChild(crumb(files.dir, [el("button", { textContent: "Refresh", onclick: loadDir })]));
+    if (files.why) root.appendChild(ce("div", "away", files.why));
+    if (!rows) {
+      if (!files.why) root.appendChild(ce("div", "empty", "Loading…"));
+      return;
+    }
+    const shown = rows.filter((r) => r.name !== ".git" && r.name !== ".DS_Store");
+    if (!shown.length) root.appendChild(ce("div", "empty", "This folder is empty."));
+    for (const r of files.all ? shown : shown.slice(0, FIRST_ROWS)) {
+      const sub = r.is_dir ? (r.items === undefined ? "" : r.items + (r.items === 1 ? " item" : " items")) : fileSize(r.size) + " · " + ago(r.mtime / 1000);
+      root.appendChild(fileRow(r.name, sub, r.is_dir, () => (r.is_dir ? openDir(r.path) : openFile(r))));
+    }
+    if (!files.all && shown.length > FIRST_ROWS) {
+      root.appendChild(el("button", { className: "more", textContent: `Show ${shown.length - FIRST_ROWS} more`, onclick: () => { files.all = true; renderFiles(); } }));
+    }
+  }
+
+  // What a file holds goes in as text (`textContent`), a picture as an <img>:
+  // nothing in it can run here.
+  function drawFile(root, f) {
+    const md = MARKDOWN.test(f.name) && f.text !== null;
+    const buttons = [];
+    if (md) buttons.push(el("button", { textContent: f.raw ? "Preview" : "Source", onclick: () => { f.raw = !f.raw; renderFiles(0); } }));
+    if (!f.busy) buttons.push(el("button", { textContent: "Refresh", onclick: () => loadFile(f, !!f.pic) }));
+    root.appendChild(crumb(f.path, buttons));
+    if (f.why) root.appendChild(ce("div", "away", f.why));
+    if (f.ask) {
+      root.appendChild(el("button", { className: "more", textContent: `Show this picture (${fileSize(f.size)})`, onclick: () => loadFile(f, true) }));
+    } else if (f.pic) {
+      const img = el("img", { className: "pic", alt: f.name });
+      img.onerror = () => { img.className = "hide"; root.appendChild(ce("div", "empty", "This browser cannot show this kind of picture.")); };
+      img.src = f.pic;
+      root.appendChild(img);
+    } else if (f.text !== null) {
+      const text = f.all ? f.text : f.text.slice(0, FIRST_TEXT);
+      if (!text) root.appendChild(ce("div", "empty", "This file is empty."));
+      else root.appendChild(md && !f.raw ? markdown(text) : ce("div", "src", text));
+      if (text.length < f.text.length) root.appendChild(el("button", { className: "more", textContent: "Show the rest", onclick: () => { f.all = true; renderFiles(); } }));
+    } else if (f.busy) root.appendChild(ce("div", "empty", "Loading…"));
+  }
+
+  // --- meters ---
+  // Asked only while the tab is on screen: the computer every 3 seconds, the
+  // plan limits once a minute (Playdown reads them no more often than that).
+  const meters = { sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0 };
+
+  function askMeters() {
+    clearTimeout(meters.timer);
+    const run = ++meters.run;
+    const on = () => run === meters.run && view === "meters" && !document.hidden;
+    if (!on()) return;
+    rpc("sys_sample").then((r) => { meters.sys = r; meters.why = ""; }, (e) => { meters.why = e.message; }).then(() => {
+      if (!on()) return;
+      renderMeters();
+      // The first answer has no CPU share yet: that takes two readings.
+      if (online()) meters.timer = setTimeout(askMeters, meters.sys && meters.sys.cpu_busy === null ? 1000 : 3000);
+    });
+    if (Date.now() - meters.limitsAt < 60000) return;
+    meters.limitsAt = Date.now();
+    rpc("limits", {}, 20000).then((r) => { meters.limits = r; meters.limitsWhy = ""; }, (e) => {
+      meters.limitsWhy = e.message;
+      if (!online()) meters.limitsAt = 0; // ask again as soon as it is back
+    }).then(() => { if (view === "meters") renderMeters(); });
+  }
+
+  function meterCard(label, value, share, tone, note) {
+    const kids = [el("div", { className: "top" }, [ce("b", "", label), ce("span", "", value)])];
+    if (share !== null) {
+      const fill = ce("i");
+      fill.style.width = Math.round(Math.max(0, Math.min(1, share)) * 100) + "%";
+      kids.push(el("div", { className: "bar " + tone }, [fill]));
+    }
+    if (note) kids.push(ce("div", "mnote", note));
+    return el("div", { className: "card2" }, kids);
+  }
+
+  function until(sec) {
+    const m = Math.max(0, Math.round((sec * 1000 - Date.now()) / 60000));
+    return m < 60 ? m + "m" : m < 1440 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : Math.floor(m / 1440) + "d " + Math.floor((m % 1440) / 60) + "h";
+  }
+
+  function limitCard(label, w) {
+    // The reading is from before this window started over.
+    if (w.resets_at && w.resets_at * 1000 < Date.now()) return meterCard(label, "-", null, "", "Started over since the last reading.");
+    const left = Math.max(0, 100 - w.used_percentage);
+    return meterCard(label, Math.round(left) + "% left", left / 100, left <= 10 ? "bad" : left <= 30 ? "warn" : "", w.resets_at ? "Resets in " + until(w.resets_at) : "");
+  }
+
+  function drawLimits(root, title, l, none) {
+    const box = ce("div", "sect");
+    box.appendChild(ce("h2", "", title));
+    if (l.five_hour) box.appendChild(limitCard("5-hour limit", l.five_hour));
+    if (l.seven_day) box.appendChild(limitCard("Weekly limit", l.seven_day));
+    if (!l.five_hour && !l.seven_day) box.appendChild(ce("div", "card2", none));
+    else if (l.at) box.appendChild(ce("div", "ver", "Read " + ago(l.at)));
+    root.appendChild(box);
+  }
+
+  function renderMeters() {
+    const root = $("viewMeters");
+    const at = root.scrollTop;
+    root.innerHTML = "";
+    if (meters.why) root.appendChild(ce("div", "away", meters.why));
+    const s = meters.sys, l = meters.limits;
+    if (!s && !l && !meters.why) root.appendChild(ce("div", "empty", "Loading…"));
+    if (s) {
+      const box = ce("div", "sect");
+      box.appendChild(ce("h2", "", "COMPUTER"));
+      const busy = s.cpu_busy;
+      box.appendChild(meterCard("CPU", busy === null ? "…" : Math.round(busy * 100) + "%", busy || 0, busy >= 0.9 ? "bad" : busy >= 0.7 ? "warn" : "", s.cores + " cores"));
+      if (s.mem_total && s.mem_used !== null) {
+        const gb = (n) => (n / 1073741824).toFixed(1);
+        const state = { normal: "Pressure: normal", warn: "Pressure: high", critical: "Pressure: critical" }[s.pressure] || "";
+        box.appendChild(meterCard("Memory", gb(s.mem_used) + " / " + gb(s.mem_total) + " GB", s.mem_used / s.mem_total, s.pressure === "critical" ? "bad" : s.pressure === "warn" ? "warn" : "", state));
+      }
+      root.appendChild(box);
+    }
+    if (l) {
+      const connect = (who) => `No reading yet. Open Meters in Playdown on the computer and connect ${who}.`;
+      if (l.claude) drawLimits(root, "CLAUDE CODE", l.claude, connect("Claude Code"));
+      if (l.codex) drawLimits(root, "CODEX", l.codex, l.codex.logged_in === false ? "Not logged in on the computer." : connect("Codex"));
+    } else if (meters.limitsWhy && !meters.why) root.appendChild(ce("div", "card2", "Plan limits: " + meters.limitsWhy));
+    root.scrollTop = at;
   }
 
   // --- an app on the home screen ---------------------------------------------
@@ -3270,7 +3803,8 @@
     clearTimeout(enterTimer);
     if (ws) { ws.onclose = null; try { ws.close(); } catch (e) { /* already closed */ } }
     $("conn").classList.remove("up");
-    if (view === "term" || view === "chat") goBack(); else renderList();
+    failAsks();
+    if (view !== "list") goBack(); else renderList();
     renderHeader();
     dropLinkCode();
     if (code) submitPair(code);
@@ -3296,7 +3830,7 @@
     root.appendChild(el("div", { className: "pair" }, [
       el("h2", { textContent: "Pair this device" }),
       why,
-      el("p", { textContent: "On your computer, open pairing: in Playdown under Settings → Devices → Pair a device, or type pair in the terminal where playdown-remote runs. Then type the 6-digit code here." }),
+      el("p", { textContent: "On your computer, open pairing: in Playdown under Settings → Remote → Pair a device, or type pair in the terminal where playdown-remote runs. Then type the 6-digit code here." }),
       input, button, msg,
     ]));
     pairEls = { input: input, button: button, msg: msg, why: why };
@@ -3413,6 +3947,7 @@
     sock.onopen = sock.onclose = sock.onmessage = null;
     try { sock.close(); } catch (e) { /* already closed */ }
     clearTimeout(quietTimer); clearInterval(askTimer);
+    failAsks();
     $("conn").classList.remove("up");
     // It did not answer more than once: say so now, not after one more try.
     gate = "unreachable";
@@ -3448,6 +3983,7 @@
     };
     ws.onclose = async () => {
       clearTimeout(opening); clearTimeout(quietTimer); clearInterval(askTimer);
+      failAsks();
       $("conn").classList.remove("up");
       // A paired device asks the computer first: it may have been removed there.
       if (way === "device") { whenSeen(enterSoon); return; }
@@ -3472,6 +4008,8 @@
       if (ev.ev === "hello") {
         if (stalePage(ev.version, ev.view_only)) return;
         tsHost = ev.tailscale || "";
+        homeDir = ev.home || "";
+        refreshTab(); // it may have asked while the computer was away
         // Renamed on the computer since this page last asked.
         if (device && ev.device && ev.device !== device.name) {
           device.name = ev.device;
@@ -3492,6 +4030,10 @@
         }
         if (view === "list") renderList();
         renderHeader();
+      } else if (ev.ev === "workspaces") {
+        setPlaces(ev.workspaces || []);
+      } else if (ev.ev === "rpc_result") {
+        onAnswer(ev);
       } else if (ev.ev === "ui") {
         onUi(ev);
       } else if (ev.ev === "ui_pic") {
@@ -3513,7 +4055,7 @@
     expired = true;
     sessions = [];
     current = null;
-    if (view === "term" || view === "chat") goBack();
+    if (view !== "list") goBack();
     else renderList();
     renderHeader();
   }
@@ -3522,7 +4064,7 @@
   // the #fragment, which doesn't reload - pick up the new token.
   addEventListener("hashchange", () => location.reload());
 
-  $("back").addEventListener("click", goBack);
+  $("back").addEventListener("click", () => (view === "files" ? filesUp() : goBack()));
   $("pasteTip").addEventListener("click", pasteToTerm); // click: see the paste key
   const awayFromTip = (e) => { if (!$("pasteTip").contains(e.target)) hidePasteTip(); };
   document.addEventListener("touchstart", awayFromTip, true);
@@ -3531,6 +4073,7 @@
   initKeybar();
   initQuick();
   initChat();
+  initTabs();
   // The link of this run connects as always. Without one, the HTTPS address
   // lets a paired device in or asks for a code, and any other address needs
   // the link.
