@@ -406,7 +406,7 @@ What a native app needs to pair and to connect. The port is the companion's
 **`GET /info`** needs no key and tells nothing secret:
 
 ```json
-{ "name": "my-mac", "proto": 8, "version": "0.8.0", "pairing": true }
+{ "name": "my-mac", "proto": 8, "version": "0.9.0", "pairing": true }
 ```
 
 `name` is the computer's host name without its domain, or the name given with
