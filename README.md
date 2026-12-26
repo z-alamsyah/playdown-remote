@@ -179,7 +179,7 @@ browser.
 
 ## On the phone
 
-- **Three tabs** at the bottom, gone while a terminal, a chat or a file is
+- **Four tabs** at the bottom, gone while a terminal, a chat or a file is
   open. **Terminals** is the list of sessions; a red dot on it says that one
   needs you. **Folders** shows the folders open in Playdown: look through them
   and read text, Markdown and pictures. Nothing can be changed there.
@@ -188,6 +188,8 @@ browser.
   Claude Code and Codex limits (connect those once in Playdown's Meters) with a
   mark for the time left, and how full the context of each Claude Code terminal
   is. It asks only while it is on screen. Folders and Meters need Playdown v0.38.0.
+  **Web** opens web pages with your computer's network, see
+  [The Web tab](#the-web-tab).
 - **Quick actions button** (terminal view, for one-handed use): tap it to
   fan out a ring of choices around it, or hold it and slide your finger to a
   choice and let go. Up to 4 template commands such as `/lavish`, typed with
@@ -206,14 +208,15 @@ browser.
 - **Links**: the terminal is drawn on a canvas, so plain text URLs can't be
   tapped. Links lists the URLs in recent output as real links, re-joins URLs
   the agent wrapped across lines, and points `localhost` links at your
-  computer. Each has a **Copy** button. In a chat, addresses can be tapped right
+  computer. Each has a **Copy** button, and one that opens it in the
+  [Web tab](#the-web-tab). In a chat, addresses can be tapped right
   in the text, and a link button at the bottom right lists them with **Copy**,
   those in messages before those in the output of tools; it is there only while
   the chat has links. Links the agent marks as links (OSC 8, as Claude Code does) can
   also be tapped right in the terminal. A phone that connected over the LAN
   also gets the Tailscale address of each `localhost` link, for servers that
   listen only on `localhost` and Tailscale. A server that listens only on
-  `localhost` still can't be reached from the phone. **Show output as text**
+  `localhost` can be reached in the Web tab only. **Show output as text**
   gives selectable text for anything else.
 - **Browsers**: Safari 12 (iOS 12) and newer. The xterm.js files in `assets/`
   are xterm 5.5.0, addon-fit 0.10.0 and addon-webgl 0.18.0, lowered with
@@ -223,6 +226,38 @@ browser.
   With a hardware keyboard that room stays empty.
   Safari before 16 can't run the GPU renderer either: there the terminal's
   rows slide as one block, and only rows that came in are drawn.
+
+### The Web tab
+
+For a link that only your computer can open: a merge request behind its VPN, a
+page on `localhost`. A phone's browser cannot go through another computer's
+network, so the page is opened **by a browser on the computer**, without a
+window. The phone shows pictures of it and sends your touches and typing back:
+tap, scroll, zoom with two fingers, type, go back. Type an address in the tab,
+or tap **Web tab** next to a link of a terminal or a chat.
+
+Only this tab reaches those sites. The same link in any other tab of the phone
+stays closed: the page goes to the phone over the connection of the tab, and
+there is no address that could be opened elsewhere.
+
+- **Needed on the computer**: Google Chrome, Brave, Microsoft Edge or Chromium.
+  The first one found is used, or the program named in the environment variable
+  `PLAYDOWN_REMOTE_CHROME`.
+- **Logins**: it has a profile of its own, in `~/.playdown/web-profile`. The
+  browser you use on the computer is not touched and its logins are not used,
+  so log in once in the tab. **Clear logins and history** is behind the three
+  dots.
+- **Memory**: it starts with the first page you open, takes a few hundred MB,
+  and closes 5 minutes after you leave the tab, or at once with **Close the
+  browser**. Opened again, it is back where you were, still logged in.
+- **Who may use it**: only who may do everything, not a look-only device or
+  `--view-only`; and only over HTTPS or Tailscale. On the plain `http://` Wi-Fi
+  address it is refused, because passwords would travel unencrypted.
+- **One device at a time**: opened on a second one, the first one stops.
+- **What it does not do**: download or upload files, play sound, or open
+  anything but `http://` and `https://` addresses. It is a stream of pictures,
+  so it takes more data than the page itself. When the connection is slow the
+  pictures get coarser and fewer.
 
 ## Claude chat on the phone
 
@@ -360,6 +395,15 @@ This is pattern matching, not a guarantee:
   `http://` sites are plain text on Wi-Fi like the rest, and encrypted over
   Tailscale. Removing the device, or changing what it may do, cuts what it has
   open.
+- **The computer's network for a browser** (the Web tab): on the link or as a
+  paired device with full access, over HTTPS, Tailscale or on the computer
+  itself; refused on plain `http://` over Wi-Fi. No proxy is opened and no
+  address is made: the browser on the computer is driven over a pipe that no
+  other program can reach, never over a port, and only its pictures leave the
+  computer. It opens `http://` and `https://` only, no files of the computer.
+  Its logins are in `~/.playdown/web-profile`, a folder only your user can open.
+  Removing the device, or changing what it may do, cuts the tab. The browser
+  ends with the companion, also when that is killed.
 - **A device that went silent** is let go after 45 seconds: it no longer
   counts as connected and frees the terminal it last sized.
 - **The app's copy on the phone** holds the page and its scripts, the same for

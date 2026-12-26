@@ -16,6 +16,7 @@ mod telegram;
 mod proxy;
 mod tunnel;
 mod web;
+mod webtab;
 
 use rand::RngCore;
 
@@ -377,7 +378,12 @@ async fn main() {
         tokio::spawn(keep_https(port, ctl.clone(), tailscale_up));
     }
 
-    web::serve(listener, token, hub, view_only, ctl).await;
+    // The page's Web tab: nothing runs until a phone opens an address in it.
+    let web = webtab::WebTab::new(
+        std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".playdown/web-profile"),
+        std::env::var_os("PLAYDOWN_REMOTE_CHROME").filter(|v| !v.is_empty()).map(std::path::PathBuf::from),
+    );
+    web::serve(listener, token, hub, view_only, ctl, web).await;
 }
 
 #[cfg(test)]
