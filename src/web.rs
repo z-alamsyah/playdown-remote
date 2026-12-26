@@ -9,6 +9,7 @@
 use crate::bridge::Hub;
 use crate::control::{Asked, Control, Decision, Paired};
 use crate::devices::{Access, DeviceInfo, Kind, Standing};
+use crate::webtab::{self, WebTab};
 use crate::{download, tunnel};
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -95,7 +96,9 @@ const RPC_WRITE: &[&str] = &[
 /// What a browser may send, out of `RPC_READ`: just what the page's Folders
 /// and Meters tabs ask for. It never writes, and Playdown keeps it inside the
 /// folders that are open there, whatever else the device may do.
-const RPC_PAGE: &[&str] = &["list_dir", "stat", "read_file", "read_image_data_url", "sys_sample", "limits"];
+const RPC_PAGE: &[&str] = &[
+    "list_dir", "stat", "read_file", "read_image_data_url", "sys_sample", "limits", "top_processes", "agent_meters",
+];
 
 /// Largest `rpc` request forwarded (a saved file travels inside one).
 const MAX_RPC: usize = 16 * 1024 * 1024;
@@ -223,6 +226,8 @@ struct AppState {
     tunnels: Arc<tokio::sync::Semaphore>,
     /// Room for files on their way to an app (`download.rs`).
     downloads: Arc<tokio::sync::Semaphore>,
+    /// The browser on this computer that the page's Web tab shows.
+    web: Arc<WebTab>,
 }
 
 /// Bind the port up front so a conflict fails fast, before any URLs print.
@@ -247,6 +252,7 @@ pub async fn serve(
     hub: Arc<Hub>,
     view_only: bool,
     ctl: Arc<Control>,
+    web: WebTab,
 ) {
     let state = AppState {
         hub,
@@ -255,6 +261,7 @@ pub async fn serve(
         ctl,
         tunnels: Arc::new(tokio::sync::Semaphore::new(tunnel::MOST)),
         downloads: Arc::new(tokio::sync::Semaphore::new(download::MOST)),
+        web: Arc::new(web),
     };
     let app = Router::new()
         .route("/", get(page))
@@ -273,6 +280,7 @@ pub async fn serve(
         .route("/apple-touch-icon-precomposed.png", get(|| async { png(ICON_180) }))
         .route("/auth", get(auth))
         .route("/ws", get(ws_upgrade))
+        .route("/web", get(web_upgrade))
         .route("/api/session", get(api_session))
         .route("/api/pair", post(api_pair).layer(DefaultBodyLimit::max(4096)))
         .route("/api/unpair", post(api_unpair).layer(DefaultBodyLimit::max(4096)))
@@ -322,6 +330,12 @@ fn way_in(peer: &SocketAddr, headers: &HeaderMap) -> &'static str {
     }
 }
 
+/// Nobody on the way can read along: encrypted by HTTPS or by Tailscale, or it
+/// never left this computer.
+fn unseen_way(peer: &SocketAddr, headers: &HeaderMap) -> bool {
+    peer.ip().is_loopback() || way_in(peer, headers) != "lan"
+}
+
 /// The request was made by our own page. Without this check another site
 /// open in the phone's browser could talk to this address, and the browser
 /// would add the cookie.
@@ -362,6 +376,20 @@ fn device_of<'a>(peer: &SocketAddr, headers: &'a HeaderMap, st: &AppState) -> Op
 /// May whoever this is only look? The companion's own mode, or the device's.
 fn looks_only(st: &AppState, device: Option<&DeviceInfo>) -> bool {
     st.view_only || device.is_some_and(|d| d.access == Access::View)
+}
+
+/// Why this device gets no Web tab, if so. It opens pages with this
+/// computer's network and logins, so it is for who may do everything here;
+/// and what is typed there, passwords too, never goes over a network that
+/// carries it for all to read.
+fn web_refusal(looks_only: bool, unseen: bool) -> Option<&'static str> {
+    if looks_only {
+        Some("view-only")
+    } else if !unseen {
+        Some("unencrypted")
+    } else {
+        None
+    }
 }
 
 /// An answer of the `/api/` routes: JSON that no cache may keep.
@@ -646,12 +674,13 @@ async fn ws_upgrade(
     Query(q): Query<HashMap<String, String>>,
     State(st): State<AppState>,
 ) -> Response {
+    let unseen = unseen_way(&peer, &headers);
     // The link of this run: a token, good on every address.
     if let Some(given) = q.get("token") {
         if !same_secret(given, &st.token) {
             return (StatusCode::UNAUTHORIZED, "bad token").into_response();
         }
-        return ws.on_upgrade(move |socket| client(socket, st, None, ""));
+        return ws.on_upgrade(move |socket| client(socket, st, None, "", unseen));
     }
     // A paired app: the token it was given when a person let it in. Good on
     // every address. A cookie device's secret is not accepted here: it never
@@ -659,17 +688,44 @@ async fn ws_upgrade(
     if let Some(given) = q.get("dt") {
         let via = way_in(&peer, &headers);
         return match app_of(&st, given) {
-            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Some(device), via)),
+            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Some(device), via, unseen)),
             None => (StatusCode::UNAUTHORIZED, "not paired").into_response(),
         };
     }
     // A paired device: its cookie, through the HTTPS address, from our page.
     if same_origin(&headers) {
         if let Some((_, device)) = device_of(&peer, &headers, &st) {
-            return ws.on_upgrade(move |socket| client(socket, st, Some(device), "https"));
+            return ws.on_upgrade(move |socket| client(socket, st, Some(device), "https", unseen));
         }
     }
     (StatusCode::UNAUTHORIZED, "bad token").into_response()
+}
+
+/// The page's Web tab (`webtab.rs`): the link of this run, or a paired browser
+/// on the HTTPS address, as for `/ws`. 403 says that this device may not, or
+/// not over this way (`web_refusal`). An app has a browser of its own.
+async fn web_upgrade(
+    ws: WebSocketUpgrade,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    State(st): State<AppState>,
+) -> Response {
+    // Listening starts before the check, so a removal in between is not missed.
+    let removals = st.ctl.devices.removals();
+    let device = match q.get("token") {
+        Some(given) if same_secret(given, &st.token) => None,
+        None if same_origin(&headers) => match device_of(&peer, &headers, &st) {
+            Some((_, device)) => Some(device),
+            None => return (StatusCode::UNAUTHORIZED, "not paired").into_response(),
+        },
+        _ => return (StatusCode::UNAUTHORIZED, "bad token").into_response(),
+    };
+    if let Some(why) = web_refusal(looks_only(&st, device.as_ref()), unseen_way(&peer, &headers)) {
+        return (StatusCode::FORBIDDEN, why).into_response();
+    }
+    ws.max_message_size(webtab::MOST_FROM_PHONE)
+        .on_upgrade(move |socket| async move { st.web.show(socket, device.map(|d| d.id), removals).await })
 }
 
 /// A file for an app to keep (`download.rs`). Its token is the only key, as
@@ -716,7 +772,7 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
     }
 }
 
-async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via: &'static str) {
+async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via: &'static str, unseen: bool) {
     // Fixed for the life of this connection: when what the device may do is
     // changed, its connections are closed and it comes back in the new mode.
     let view_only = looks_only(&st, device.as_ref());
@@ -789,6 +845,8 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
         // The home folder of the person on this computer (proto 5), so an
         // app can show `~/…` and start a folder browser there.
         "home": home_folder(),
+        // Why the page's Web tab does not work on this connection, or null.
+        "web": web_refusal(looks_only(&st, device.as_ref()), unseen),
     });
     if tx.send_text(hello.to_string()).await.is_err() {
         return;
@@ -1341,7 +1399,9 @@ mod tests {
         let socket = dir.join("b.sock");
         let bridge = playdown.then(|| tokio::net::UnixListener::bind(&socket).unwrap());
         let hub = crate::bridge::start(socket.to_string_lossy().into_owned(), view_only);
-        tokio::spawn(serve(listener, TOKEN.into(), hub.clone(), view_only, ctl.clone()));
+        // No test starts a real browser.
+        let web = WebTab::new(dir.join("web-profile"), Some(dir.join("no-browser")));
+        tokio::spawn(serve(listener, TOKEN.into(), hub.clone(), view_only, ctl.clone(), web));
         (Server { base: format!("http://{host}"), host, ctl, dir, http: reqwest::Client::new(), hub }, bridge)
     }
 
@@ -2151,7 +2211,7 @@ mod tests {
         // Both may type into a terminal, and still ask as a device that may
         // look only: Playdown then keeps them inside the open folders.
         for socket in [&mut link, &mut paired] {
-            for cmd in ["write_file", "delete_path", "kill_process", "workspace_open", "agent_login", "search_in_files", "agent_meters", "term_open"] {
+            for cmd in ["write_file", "delete_path", "kill_process", "workspace_open", "agent_login", "search_in_files", "agent_usage", "term_open"] {
                 say(socket, json!({ "op": "rpc", "rid": 1, "cmd": cmd, "args": { "path": "/p/a.txt" }, "ro": false })).await;
                 let no = json!({ "ev": "rpc_result", "rid": 1, "ok": false, "error": "not available in a browser" });
                 assert_eq!(first_frame(socket).await, no, "{cmd}");
@@ -2938,6 +2998,103 @@ mod tests {
         let (s, _) = serve_test(true, false).await;
         let full = s.app(Access::Full).await;
         assert_eq!(s.ws_status(&format!("/tunnel?dt={full}&to=127.0.0.1%3A1"), &[]).await, 403);
+    }
+
+    /// The id in a paired browser's cookie.
+    fn cookie_id(cookie: &str) -> String {
+        cookie.split_once('=').unwrap().1.split_once('.').unwrap().0.to_string()
+    }
+
+    #[tokio::test]
+    async fn the_web_tab_is_for_who_may_do_everything() {
+        let s = server().await;
+        assert_eq!(s.ws_status("/web", &[]).await, 401);
+        assert_eq!(s.ws_status("/web?token=junk", &[]).await, 401);
+        assert_eq!(s.ws_status(&format!("/web?token={TOKEN}"), &[]).await, 101);
+        // An app has a way of its own.
+        let app = s.app(Access::Full).await;
+        assert_eq!(s.ws_status(&format!("/web?dt={app}"), &[]).await, 401);
+
+        let origin = s.origin();
+        let (full, looks) = (s.pair("Phone").await, s.pair("Tablet").await);
+        s.ctl.devices.set_access(&cookie_id(&looks), Access::View);
+        let from = |origin, cookie| [("X-Forwarded-Proto", "https"), ("Origin", origin), ("Cookie", cookie)];
+        assert_eq!(s.ws_status("/web", &from(&origin, &full)).await, 101);
+        assert_eq!(s.ws_status("/web", &from(&origin, &looks)).await, 403);
+        // Another site's page in that same browser is not ours.
+        assert_eq!(s.ws_status("/web", &from("https://evil.example", &full)).await, 401);
+        assert_eq!(s.ws_status("/web", &[("Cookie", full.as_str())]).await, 401);
+
+        // The page is told why, so it can say so.
+        for (cookie, why) in [(&full, serde_json::Value::Null), (&looks, json!("view-only"))] {
+            let (_, mut socket) = s.ws("/ws", &from(&origin, cookie)).await;
+            assert_eq!(first_frame(&mut socket).await["web"], why);
+        }
+
+        // The companion's own --view-only holds for the link too.
+        let (s, _) = serve_test(true, false).await;
+        assert_eq!(s.ws_status(&format!("/web?token={TOKEN}"), &[]).await, 403);
+    }
+
+    #[test]
+    fn the_web_tab_is_not_shown_over_a_network_that_all_can_read() {
+        let none = headers(&[]);
+        for (peer, why) in [
+            ("127.0.0.1:5000", None),
+            ("100.101.102.103:5000", None), // Tailscale carries it encrypted
+            ("192.168.1.20:5000", Some("unencrypted")),
+            ("10.0.0.7:5000", Some("unencrypted")),
+        ] {
+            let unseen = unseen_way(&peer.parse().unwrap(), &none);
+            assert_eq!(web_refusal(false, unseen), why, "{peer}");
+        }
+        // Whoever comes over the Wi-Fi may write any header.
+        let claims = headers(&[("x-forwarded-proto", "https")]);
+        assert!(!unseen_way(&"192.168.1.20:5000".parse().unwrap(), &claims));
+    }
+
+    #[tokio::test]
+    async fn the_web_tab_is_cut_when_the_device_may_no_longer_use_it() {
+        let s = server().await;
+        let origin = s.origin();
+        let mut open = Vec::new();
+        for name in ["Removed", "Limited"] {
+            let cookie = s.pair(name).await;
+            let extra = [("X-Forwarded-Proto", "https"), ("Origin", origin.as_str()), ("Cookie", cookie.as_str())];
+            let (status, mut socket) = s.ws("/web", &extra).await;
+            assert_eq!(status, 101);
+            say(&mut socket, json!({ "op": "size", "w": 390, "h": 700, "dpr": 3 })).await;
+            assert_eq!(first_frame(&mut socket).await["open"], false);
+            if name == "Removed" {
+                s.ctl.devices.revoke(&cookie_id(&cookie));
+            } else {
+                s.ctl.devices.set_access(&cookie_id(&cookie), Access::View);
+            }
+            assert!(closes(&mut socket).await, "{name}");
+            open.push(socket);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_web_tab_shows_on_one_device_and_says_what_is_missing() {
+        let s = server().await;
+        let path = format!("/web?token={TOKEN}");
+        let (_, mut one) = s.ws(&path, &[]).await;
+        say(&mut one, json!({ "op": "size", "w": 390, "h": 700, "dpr": 2 })).await;
+        assert_eq!(first_frame(&mut one).await["open"], false);
+        say(&mut one, json!({ "op": "open", "url": "file:///etc/hosts" })).await;
+        assert!(first_frame(&mut one).await["text"].as_str().unwrap().contains("not a web address"));
+        say(&mut one, json!({ "op": "open", "url": "localhost:1" })).await;
+        let opening = first_frame(&mut one).await;
+        assert_eq!((&opening["url"], &opening["loading"]), (&json!("http://localhost:1"), &json!(true)));
+        assert!(first_frame(&mut one).await["text"].as_str().unwrap().contains("needs Google Chrome"));
+        assert_eq!(first_frame(&mut one).await["open"], false);
+
+        let (_, mut two) = s.ws(&path, &[]).await;
+        assert_eq!(first_frame(&mut one).await["ev"], "taken");
+        assert!(closes(&mut one).await);
+        say(&mut two, json!({ "op": "ping" })).await;
+        assert_eq!(first_frame(&mut two).await["ev"], "pong");
     }
 
     #[tokio::test]

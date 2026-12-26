@@ -112,6 +112,54 @@
     content: ""; position: absolute; top: -2px; right: -5px; width: 9px; height: 9px;
     border-radius: 50%; background: #f85149;
   }
+  /* ---- the Web tab: a browser that runs on the computer ---- */
+  #viewWeb { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  #webBar { display: flex; align-items: center; flex-shrink: 0; padding: 6px 4px; border-bottom: 1px solid #30363d; }
+  #webBar button, #webType button {
+    flex-shrink: 0; width: 38px; height: 38px; padding: 9px; background: none; border: 0; border-radius: 9px;
+    color: #e6edf3; cursor: pointer;
+  }
+  #webBar button:active, #webType button:active { background: #21262d; }
+  #webBar button:disabled { color: #484f58; }
+  #webBar svg, #webType svg { display: block; width: 20px; height: 20px; }
+  #webUrl, #webText {
+    flex: 1; min-width: 0; height: 38px; margin: 0 4px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid #30363d; background: #161b22; color: #e6edf3; font: 16px -apple-system, sans-serif;
+  }
+  #webUrl:focus, #webText:focus { outline: none; border-color: #58a6ff; }
+  /* At the top, never at the bottom: Safari 12 puts its keyboard over that. */
+  #webType { display: flex; align-items: center; flex-shrink: 0; padding: 6px 4px; background: #11233d; border-bottom: 1px solid #1c4f9c; }
+  #webText { background: #0d1117; border-color: #1c4f9c; }
+  #webLoad { position: relative; flex-shrink: 0; height: 2px; margin-top: -2px; overflow: hidden; }
+  #webLoad.on::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: #58a6ff;
+    animation: webload 1.1s ease-in-out infinite;
+  }
+  @keyframes webload { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  #webBox { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  #webPic { display: block; width: 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #webInfo {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 34px 26px; background: #0d1117; text-align: center; color: #8d96a0; font-size: 14px; line-height: 1.5;
+  }
+  #webInfo > * { max-width: 420px; margin-left: auto; margin-right: auto; }
+  #webInfo .gl { width: 42px; height: 42px; margin-bottom: 14px; color: #58a6ff; }
+  #webInfo b { display: block; margin-bottom: 8px; color: #e6edf3; font-size: 16px; }
+  #webInfo p { margin-bottom: 12px; }
+  #webInfo .wide { margin-top: 18px; }
+  #webInfo .wide.primary { background: #238636; border-color: #2ea043; color: #fff; }
+  #webSay {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 11px 14px; border-radius: 10px; cursor: pointer;
+    background: #21262d; border: 1px solid #484f58; color: #e6edf3; font-size: 13.5px; line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+  }
+  .pick {
+    display: block; width: 100%; padding: 12px; margin-bottom: 6px; border-radius: 9px; border: 1px solid #30363d;
+    background: #21262d; color: #e6edf3; font-size: 15px; font-family: inherit; text-align: left;
+  }
+  .pick.on { border-color: #58a6ff; }
+  .pick:disabled { color: #6e7681; }
+  .pick small { display: block; margin-top: 4px; color: #8d96a0; font-size: 12.5px; line-height: 1.4; }
   .crumb { display: flex; align-items: center; margin: 0 2px 10px; color: #8d96a0; font-size: 12.5px; }
   .crumb span { flex: 1; min-width: 0; word-break: break-all; }
   .crumb button, .more {
@@ -128,15 +176,62 @@
     -webkit-user-select: text; user-select: text;
   }
   .pic { display: block; max-width: 100%; margin: 0 auto; border-radius: 8px; background: #fff; }
-  .card2 { margin-bottom: 12px; padding: 12px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 10px; font-size: 14px; }
-  .card2 .top { display: flex; align-items: baseline; font-size: 14px; }
-  .card2 .top b { flex: 1; font-weight: 600; }
-  .card2 .top span { font-weight: 700; font-size: 17px; }
-  .card2 .mnote { margin-top: 7px; color: #8d96a0; font-size: 12.5px; line-height: 1.4; }
-  .bar { height: 6px; margin-top: 9px; border-radius: 3px; background: #30363d; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 3px; background: #58a6ff; }
-  .bar.warn i { background: #d29922; }
-  .bar.bad i { background: #f85149; }
+  /* Meters, drawn as in Playdown: green, amber and red say how it is, and a
+     word next to them says it too. */
+  #viewMeters > div { max-width: 640px; margin: 0 auto; }
+  .h-ok { --st: #0aac23; --track: #17281f; --edge: #1d3a28; }
+  .h-warn { --st: #fbb315; --track: #362c17; --edge: #4d3c17; }
+  .h-critical { --st: #dc3c3d; --track: #38191d; --edge: #552428; }
+  .mt-gauges { display: flex; }
+  .mt-gauge {
+    position: relative; flex: 1; min-width: 0; padding: 14px 8px 12px; text-align: center;
+    background: #161b22; border: 1px solid var(--edge); border-radius: 14px;
+  }
+  .mt-gauge + .mt-gauge { margin-left: 10px; }
+  .mt-gauge svg { display: block; width: 100%; max-width: 132px; height: 132px; margin: 0 auto; }
+  .mt-gauge path { fill: none; stroke-width: 7; stroke: var(--track); }
+  .mt-gauge path.on { stroke: var(--st); }
+  .mt-gauge .mid { position: absolute; top: 56px; left: 0; right: 0; }
+  .mt-gauge .mid b { display: block; font: 700 27px/1.1 ui-monospace, Menlo, monospace; }
+  .mt-gauge .mid i { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: #8d96a0; }
+  .mt-sub { margin-top: -10px; font: 12.5px/1.4 ui-monospace, Menlo, monospace; color: #8d96a0; }
+  .mt-state { display: flex; align-items: center; justify-content: center; margin-top: 5px; font-size: 12.5px; color: #b6bec8; }
+  .mt-dot { flex-shrink: 0; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--st); }
+  .mt-box { margin-top: 10px; padding: 12px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 14px; }
+  .mt-line { display: flex; align-items: baseline; justify-content: space-between; }
+  .mt-line > :first-child { min-width: 0; margin-right: 10px; }
+  .mt-small { font-size: 12px; color: #8d96a0; line-height: 1.4; }
+  .mt-num { flex-shrink: 0; font: 600 14px/1.3 ui-monospace, Menlo, monospace; color: #e6edf3; }
+  .mt-num small { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #8d96a0; }
+  .mt-spark svg { display: block; width: 100%; height: 54px; margin-top: 8px; }
+  .mt-spark polyline { fill: none; stroke: #58a6ff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .mt-spark polygon { fill: rgba(88, 166, 255, .16); }
+  .mt-spark line { stroke: #30363d; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .mt-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin: 18px 2px 0; }
+  .mt-head:first-child { margin-top: -6px; }
+  .mt-head h2, .mt-fold { font-size: 11px; font-weight: 700; letter-spacing: .09em; color: #8d96a0; }
+  .mt-fold { padding: 9px 12px 9px 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+  .mt-fold svg { width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+  .mt-fold.open svg { transform: rotate(90deg); }
+  .mt-seg { display: flex; padding: 2px; border-radius: 9px; background: #21262d; }
+  .mt-seg button { padding: 5px 12px; border: 0; border-radius: 7px; background: none; color: #8d96a0; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .mt-seg button.on { background: #388bfd; color: #fff; }
+  .mt-list { padding: 2px 14px; }
+  .mt-list .mt-line { align-items: center; padding: 8px 0; }
+  .mt-list .mt-line + .mt-line { border-top: 1px solid #21262d; }
+  .mt-name { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-list .mt-line > :last-child { flex-shrink: 0; text-align: right; }
+  .mt-badge { flex-shrink: 0; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 10px; font-size: 11.5px; color: #b6bec8; background: #21262d; }
+  .mt-badge.h-ok, .mt-badge.h-warn { color: #e6edf3; background: var(--track); }
+  .mt-win { margin-top: 13px; }
+  .mt-meter { position: relative; height: 10px; margin: 7px 0 6px; border-radius: 5px; background: var(--track); }
+  .mt-meter.thin { height: 5px; }
+  .mt-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--st); }
+  /* The time left before it starts over: a bar shorter than this is being
+     used up faster than the time runs out. */
+  .mt-meter u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 1.5px; background: #e6edf3; box-shadow: 0 0 0 2px #161b22; }
+  .mt-may { color: #e6edf3; font-weight: 600; }
+  .mt-part { margin-top: 14px; padding-top: 11px; border-top: 1px solid #30363d; }
   .ver { color: #484f58; font-size: 11px; text-align: center; padding: 14px 0 4px; }
   .ver button { background: none; border: 0; padding: 0; color: #6e7681; font: inherit; text-decoration: underline; cursor: pointer; }
   /* Above a list that is still showing while the computer cannot be reached. */
@@ -660,6 +755,29 @@
   <div id="viewList"><div class="empty">Connecting…</div></div>
   <div id="viewFiles"></div>
   <div id="viewMeters"></div>
+  <div id="viewWeb">
+    <div id="webBar">
+      <button id="webBack" aria-label="Back"></button>
+      <button id="webFwd" class="hide" aria-label="Forward"></button>
+      <input id="webUrl" type="text" inputmode="url" enterkeyhint="go" placeholder="Address, or localhost:3000" aria-label="Address"
+             autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+      <button id="webLoadBtn" aria-label="Load again"></button>
+      <button id="webMore" aria-label="More"></button>
+    </div>
+    <div id="webLoad"></div>
+    <div id="webType" class="hide">
+      <input id="webText" type="text" aria-label="Type into the page"
+             autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+      <button id="webErase" aria-label="Backspace"></button>
+      <button id="webNext" aria-label="Next field"></button>
+      <button id="webEnter" aria-label="Enter"></button>
+    </div>
+    <div id="webBox">
+      <canvas id="webPic"></canvas>
+      <div id="webInfo"></div>
+      <div id="webSay" class="hide"></div>
+    </div>
+  </div>
 
   <div id="viewTerm">
     <main>
@@ -886,9 +1004,10 @@
         document.body.style.top = Math.round(vv.offsetTop) + "px";
         document.body.style.height = Math.round(vv.height) + "px";
       } else {
-        document.body.style.height = termFocused() ? `calc(100% - ${keyboardHeight()}px)` : "";
+        document.body.style.height = termFocused() || webTyping() ? `calc(100% - ${keyboardHeight()}px)` : "";
       }
       refit();
+      webSizeSoon();
       if (view === "chat" && chat.stick) toBottom();
     }, 50);
   }
@@ -910,7 +1029,7 @@
       }, 300);
     });
     addEventListener("scroll", () => {
-      if (termFocused() && window.pageYOffset) window.scrollTo(0, 0);
+      if ((termFocused() || webTyping()) && window.pageYOffset) window.scrollTo(0, 0);
     });
   }
 
@@ -1309,6 +1428,15 @@
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/>',
     gauge: '<path d="M4.5 18a9 9 0 1 1 15 0M12 14l4-5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    fwd: '<path d="M9 5l7 7-7 7"/>',
+    reload: '<path d="M20 11.5a8 8 0 1 0-2.4 6M20 5v6.5h-6.5"/>',
+    stop: '<path d="M6 6l12 12M18 6L6 18"/>',
+    more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+    erase: '<path d="M21 5H9l-7 7 7 7h12zM12 9l6 6M18 9l-6 6"/>',
+    next: '<path d="M4 7l5 5-5 5M11 12h9M20 6v12"/>',
+    enter: '<path d="M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4"/>',
     sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const icon = (name) =>
@@ -1449,6 +1577,8 @@
     $("sheet").scrollTop = 0;
   }
   function closeSheet() {
+    const unanswered = web.unanswered; // a page's question, closed without a choice
+    if (unanswered) return unanswered(); // comes back here
     histUi = null;
     runSheetOpen = false;
     $("sheet").classList.add("hide");
@@ -1670,7 +1800,10 @@
       if (note) a.appendChild(el("small", { textContent: note }));
       const copy = el("button", { textContent: "Copy" });
       copy.onclick = () => copyText(href, copy);
-      rows.push(el("div", { className: "lkrow" }, [a, copy]));
+      const kids = [a, copy];
+      // Opened by the computer: what only it can reach, and its localhost as it is.
+      if (!VIEW_ONLY && !rows.length) kids.splice(1, 0, el("button", { textContent: "Web tab", onclick: () => openInWeb(url) }));
+      rows.push(el("div", { className: "lkrow" }, kids));
     };
     if (!LOOPBACK.test(url)) {
       add(url);
@@ -3214,6 +3347,7 @@
     $("hdrSession").style.display = inTerm || inside ? "inline-flex" : "none";
     $("count").textContent = view === "list" ? (sessions.length || "") : "";
     renderTabs();
+    document.querySelector("header").style.display = view === "web" ? "none" : ""; // room for the page
     if (inside) {
       $("hdrName").textContent = files.open ? files.open.name : lastName(files.dir);
       $("hdrDot").className = "hide";
@@ -3276,12 +3410,15 @@
 
   // --- the tabs at the bottom --------------------------------------------------
   // Terminals (the list, where this page opens), the folders open in Playdown,
-  // and meters. The bar is gone while a terminal, a chat or a file is open.
+  // meters, and web pages opened by the computer. The bar is gone while a
+  // terminal, a chat or a file is open.
   const TABS = {
     list: { view: "viewList", label: "Terminals", icon: "term" },
     files: { view: "viewFiles", label: "Folders", icon: "folder" },
     meters: { view: "viewMeters", label: "Meters", icon: "gauge" },
   };
+  // Uses the computer's network and logins: not for a device that may look only.
+  if (!VIEW_ONLY) TABS.web = { view: "viewWeb", label: "Web", icon: "globe", flex: true };
 
   function initTabs() {
     for (const key of Object.keys(TABS)) {
@@ -3293,12 +3430,13 @@
   }
 
   function hideTabViews() {
+    if (view !== "web") webLeave();
     for (const key of Object.keys(TABS)) $(TABS[key].view).style.display = "none";
   }
 
   function renderTabs() {
     // Without a way in there is nothing to show but the reason, on the list.
-    const shown = TABS[view] && !(view === "files" && files.open) && !expired && gate !== "pair" && gate !== "nolink";
+    const shown = TABS[view] && !(view === "files" && files.open) && !(view === "web" && webTyping()) && !expired && gate !== "pair" && gate !== "nolink";
     $("tabs").className = shown ? "" : "hide";
     for (const key of Object.keys(TABS)) {
       const waits = key === "list" && view !== "list" && sessions.some((s) => s.status === "blocked");
@@ -3315,7 +3453,7 @@
     if (view === "files") keepPlace();
     view = key;
     hideTabViews();
-    $(TABS[key].view).style.display = "block";
+    $(TABS[key].view).style.display = TABS[key].flex ? "flex" : "block";
     if (key === "list") renderList();
     if (key === "files") renderFiles(files.at[files.dir]);
     if (key === "meters") renderMeters();
@@ -3329,6 +3467,7 @@
     if (view === "files" && files.open) { if (files.open.why) loadFile(files.open); }
     else if (view === "files" && files.dir) loadDir();
     else if (view === "meters") askMeters();
+    else if (view === "web") webEnter();
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && online()) refreshTab(); });
 
@@ -3365,6 +3504,471 @@
       clearTimeout(a.timer);
       a.fail(new Error(UNREACHABLE));
     }
+  }
+
+  // --- web ----------------------------------------------------------------------
+  // A browser that runs on the computer, so it reaches what the computer
+  // reaches: a site behind its VPN, a server on localhost. This tab gets
+  // pictures of the page over a connection of its own, and sends touches and
+  // typing back. Nothing of the page is ever loaded by the phone, and there is
+  // no address another tab could open.
+  const web = {
+    sock: null, up: false, heard: 0, timer: 0, again: 0,
+    want: "",                 // an address to open as soon as the connection is there
+    st: { open: false },      // the page, as the computer last said
+    w: 0, h: 0, sizing: 0,    // the size the computer draws it in
+    n: 0, drawn: 0, seenAt: 0, shown: false,
+    zoom: 1, aim: 0, aimTimer: 0,
+    field: null, away: 0, typed: "", keys: false, touched: 0,
+    taken: false, unanswered: null, sayTimer: 0,
+  };
+  let webNo = ""; // why this connection gets no Web tab: said by the computer
+  const webTyping = () => document.activeElement === $("webText");
+
+  function webTell(m) {
+    if (web.up && web.sock.readyState === 1) web.sock.send(JSON.stringify(m));
+  }
+
+  // The tab is on screen, or the connection to the computer is back.
+  function webEnter() {
+    clearTimeout(web.again);
+    if (!web.sock && !webNo && !web.taken && !document.hidden && online()) {
+      const how = way === "token" ? `?token=${token}` : "";
+      const sock = web.sock = new WebSocket(`${SECURE ? "wss" : "ws"}://${location.host}/web${how}`);
+      sock.binaryType = "arraybuffer";
+      sock.onopen = () => {
+        web.up = true;
+        web.heard = Date.now();
+        web.timer = setInterval(() => {
+          if (Date.now() - web.heard > 35000) return webGone(sock); // the computer fell asleep
+          webTell({ op: "ping" });
+        }, 10000);
+        if (web.want) webTell({ op: "open", url: web.want });
+        web.want = "";
+        web.w = 0;
+        webSize();
+      };
+      sock.onmessage = (m) => {
+        web.heard = Date.now();
+        if (typeof m.data !== "string") return webPicture(sock, m.data);
+        let ev;
+        try { ev = JSON.parse(m.data); } catch (e) { return; }
+        onWeb(ev);
+      };
+      sock.onclose = () => webGone(sock);
+    }
+    drawWeb();
+  }
+  function webDrop() {
+    const sock = web.sock;
+    web.sock = null; web.up = false; web.shown = false;
+    clearInterval(web.timer); clearTimeout(web.again);
+    if (sock) {
+      sock.onopen = sock.onclose = sock.onmessage = null;
+      try { sock.close(); } catch (e) { /* already closed */ }
+    }
+    if (web.unanswered) { web.unanswered = null; closeSheet(); }
+    web.keys = false;
+    webField({ on: false }, true);
+    webUnpinch();
+  }
+  function webGone(sock) {
+    if (web.sock !== sock) return;
+    webDrop();
+    if (view !== "web") return;
+    if (!web.taken) web.again = setTimeout(webEnter, 2000);
+    drawWeb();
+  }
+  // Another view is shown, or the phone sleeps. The browser stays on the
+  // computer for some minutes, so coming back finds the page as it was.
+  function webLeave() {
+    web.taken = false;
+    webDrop();
+    $("webUrl").blur();
+    $("webSay").className = "hide";
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && web.sock) webDrop(); });
+
+  function webOpen(url) {
+    url = url.trim();
+    if (!url) return;
+    web.taken = false;
+    if (web.up) webTell({ op: "open", url: url });
+    else { web.want = url; webEnter(); }
+  }
+  // From a list of links, wherever that is.
+  function openInWeb(url) {
+    closeSheet();
+    if (view === "term" || view === "chat") goBack();
+    if (view !== "web") showTab("web");
+    webOpen(url);
+  }
+
+  function onWeb(ev) {
+    if (ev.ev === "state") {
+      web.st = ev;
+      if (!ev.open) { web.shown = false; web.keys = false; webField({ on: false }, true); }
+      drawWeb();
+    } else if (ev.ev === "field") {
+      webField(ev, false);
+    } else if (ev.ev === "zoom") {
+      web.zoom = ev.at;
+      if (web.aim && Math.abs(ev.at - web.aim) < web.aim * 0.05) web.aim = -1; // the next picture has it
+    } else if (ev.ev === "ask") {
+      webAsk(ev);
+    } else if (ev.ev === "asked") {
+      if (web.unanswered) { web.unanswered = null; closeSheet(); }
+    } else if (ev.ev === "list") {
+      webList(ev);
+    } else if (ev.ev === "err" || ev.ev === "note") {
+      webSay(ev.text);
+    } else if (ev.ev === "taken") {
+      web.taken = true;
+    }
+  }
+
+  function webSay(what) {
+    clearTimeout(web.sayTimer);
+    $("webSay").textContent = what;
+    $("webSay").className = "";
+    web.sayTimer = setTimeout(() => { $("webSay").className = "hide"; }, 7000);
+  }
+
+  // The bar, and what is said where there is no picture.
+  function drawWeb() {
+    const st = web.st, open = st.open && web.up;
+    if (document.activeElement !== $("webUrl")) $("webUrl").value = st.open ? st.url : "";
+    $("webUrl").disabled = !!webNo;
+    $("webBack").disabled = !(open && st.back);
+    $("webFwd").className = open && st.forward ? "" : "hide";
+    $("webLoadBtn").disabled = !open;
+    const busy = open && st.loading;
+    $("webLoadBtn").innerHTML = icon(busy ? "stop" : "reload");
+    $("webLoadBtn").setAttribute("aria-label", busy ? "Stop" : "Load again");
+    $("webMore").disabled = !web.up;
+    $("webLoad").className = busy ? "on" : "";
+    const box = $("webInfo");
+    box.className = web.shown ? "hide" : "";
+    if (web.shown) return;
+    box.innerHTML = "";
+    const globe = ce("div", "gl");
+    globe.innerHTML = icon("globe");
+    const say = (title, texts, button, act, main) => {
+      box.appendChild(globe);
+      if (title) box.appendChild(ce("b", "", title));
+      for (const t of texts) box.appendChild(ce("p", "", t));
+      if (button) box.appendChild(el("button", { className: "wide" + (main ? " primary" : ""), textContent: button, onclick: act }));
+    };
+    if (webNo === "unencrypted") {
+      const at = tsHost && way === "token" ? `http://${tsHost}:${location.port || 80}/#t=${token}` : "";
+      say("Not over this address", [
+        "Pages opened here can hold passwords and internal work, and this address sends everything unencrypted over the Wi-Fi.",
+        at ? "Open Playdown over Tailscale instead. This phone needs Tailscale for it." : "Open Playdown over its Tailscale address instead: see Settings, Remote on the computer.",
+      ], at && "Open over Tailscale", () => { location.href = at; }, true);
+    } else if (webNo) {
+      say("Not for this device", ["This device may look only. The Web tab uses the computer's network and logins."]);
+    } else if (web.taken) {
+      say("In use on another device", ["The tab shows on one device at a time."], "Use it here", () => { web.taken = false; webEnter(); }, true);
+    } else if (!web.up || st.open || web.want) {
+      say("", [st.open || web.want ? "Opening the page on the computer…" : "Connecting…"]);
+    } else {
+      say("Web pages, opened by your computer", [
+        "Type an address above. It opens in a browser on the computer, so a site that needs the computer's VPN works here, and so does localhost.",
+        "Only this tab reaches those sites. In any other tab of this phone they stay closed.",
+        "Logins stay on the computer, apart from the browser you use there: log in here once.",
+      ], "Clear logins and history", webWipe);
+    }
+  }
+
+  // --- the picture ---
+  function webSize() {
+    clearTimeout(web.sizing);
+    if (!web.up || view !== "web") return;
+    const w = $("webBox").clientWidth, h = $("webBox").clientHeight;
+    if (web.w && (h < 120 || (w === web.w && h === web.h))) return;
+    web.w = w; web.h = h;
+    webTell({ op: "size", w: w, h: h, dpr: window.devicePixelRatio || 1 });
+  }
+  function webSizeSoon() {
+    clearTimeout(web.sizing);
+    if (view === "web") web.sizing = setTimeout(webSize, 120);
+  }
+  addEventListener("resize", webSizeSoon);
+
+  function webPicture(sock, data) {
+    const n = ++web.n, img = new Image();
+    const src = URL.createObjectURL(new Blob([data], { type: "image/jpeg" }));
+    // The computer sends the next one when this was seen, so a slow
+    // connection gets fewer pictures instead of late ones. 30 a second are
+    // plenty, and spare the battery.
+    const seen = () => {
+      URL.revokeObjectURL(src);
+      const now = Date.now();
+      web.seenAt = Math.max(now, web.seenAt + 33);
+      setTimeout(() => { if (web.sock === sock) webTell({ op: "seen" }); }, web.seenAt - now);
+    };
+    img.onload = () => {
+      if (web.sock === sock && n > web.drawn) {
+        web.drawn = n;
+        const c = $("webPic");
+        if (c.width !== img.naturalWidth || c.height !== img.naturalHeight) { c.width = img.naturalWidth; c.height = img.naturalHeight; }
+        c.getContext("2d").drawImage(img, 0, 0);
+        if (web.aim < 0) webUnpinch();
+        if (!web.shown && web.st.open) { web.shown = true; drawWeb(); }
+      }
+      seen();
+    };
+    img.onerror = seen;
+    img.src = src;
+  }
+
+  // --- fingers ---
+  function webUnpinch() {
+    clearTimeout(web.aimTimer);
+    web.aim = 0;
+    $("webPic").style.transform = "";
+  }
+  function initWebTouch() {
+    const c = $("webPic");
+    let one = false, two = null, moved = null, mouse = false, held = null, holding = 0;
+    const place = (p) => {
+      const r = $("webBox").getBoundingClientRect(), by = (web.w || r.width) / r.width;
+      return { x: (p.clientX - r.left) * by, y: (p.clientY - r.top) * by };
+    };
+    const tell = (t, p) => {
+      land();
+      webTell(Object.assign({ op: "touch", t: t, ts: performance.now() }, p ? place(p) : {}));
+    };
+    // A finger that comes down is told when it moves, stays or lifts. Told at
+    // once, a tap whose end is late over a bad connection would be a long press.
+    const down = (p) => {
+      held = Object.assign({ op: "touch", t: "start", ts: performance.now() }, place(p));
+      holding = setTimeout(land, 300);
+    };
+    const land = () => {
+      clearTimeout(holding);
+      if (held) webTell(Object.assign(held, { late: performance.now() - held.ts }));
+      held = null;
+    };
+    const move = (p) => { // once per screen refresh is enough
+      const waits = !!moved;
+      moved = { clientX: p.clientX, clientY: p.clientY };
+      if (!waits) requestAnimationFrame(flush);
+    };
+    const flush = () => { if (moved) tell("move", moved); moved = null; };
+    const apart = (e) => {
+      const a = e.touches[0], b = e.touches[1];
+      return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 };
+    };
+    c.addEventListener("touchstart", (e) => {
+      e.preventDefault(); // the phone's own click, scrolling and zoom
+      $("webUrl").blur();
+      web.touched = Date.now();
+      if (e.touches.length === 1) {
+        webUnpinch();
+        one = true;
+        down(e.touches[0]);
+      } else if (e.touches.length === 2) {
+        moved = null;
+        if (one && !held) tell("cancel");
+        clearTimeout(holding);
+        one = false;
+        held = null;
+        two = apart(e);
+        two.at = place(two);
+        two.by = 1;
+        c.style.transformOrigin = two.at.x * c.clientWidth / web.w + "px " + two.at.y * c.clientWidth / web.w + "px";
+      }
+    }, { passive: false });
+    c.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      if (two && e.touches.length >= 2) {
+        // Shown at once by stretching the picture; the computer draws it
+        // sharp when the fingers are gone.
+        two.by = Math.max(Math.min(1, 1 / web.zoom), Math.min(5 / web.zoom, apart(e).d / two.d));
+        c.style.transform = "scale(" + two.by + ")";
+      } else if (one) move(e.touches[0]);
+    }, { passive: false });
+    const up = (e) => {
+      e.preventDefault();
+      if (two && e.touches.length < 2) {
+        const p = two;
+        two = null;
+        if (Math.abs(p.by - 1) < 0.03) return webUnpinch();
+        web.aim = web.zoom * p.by;
+        web.aimTimer = setTimeout(webUnpinch, 1200);
+        webTell({ op: "pinch", x: p.at.x, y: p.at.y, by: p.by });
+      } else if (one && !e.touches.length) {
+        one = false;
+        flush();
+        tell(e.type === "touchend" ? "end" : "cancel");
+      }
+    };
+    c.addEventListener("touchend", up, { passive: false });
+    c.addEventListener("touchcancel", up, { passive: false });
+    // A mouse or a trackpad.
+    c.addEventListener("mousedown", (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      $("webUrl").blur();
+      web.touched = Date.now();
+      mouse = true;
+      down(e);
+    });
+    addEventListener("mousemove", (e) => { if (mouse) move(e); });
+    addEventListener("mouseup", (e) => { if (mouse) { mouse = false; flush(); tell("end"); } });
+    c.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const lines = e.deltaMode ? 16 : 1;
+      webTell(Object.assign({ op: "wheel", dx: e.deltaX * lines, dy: e.deltaY * lines }, place(e)));
+    }, { passive: false });
+  }
+
+  // --- typing ---
+  // The phone's keyboard needs a field of this page. What changes in it is
+  // sent on as backspaces and new text, so that corrections and other
+  // languages' keyboards work as they do anywhere.
+  function webField(ev, now) {
+    const inp = $("webText");
+    clearTimeout(web.away);
+    if (ev.on) {
+      web.field = ev;
+      webFresh();
+      inp.type = ev.password ? "password" : "text";
+      inp.placeholder = ev.password ? "Password" : "Type into the page";
+      showWebType();
+      // An iPhone opens its keyboard only for a tap on the field itself.
+      if (!IOS && Date.now() - web.touched < 2000) inp.focus();
+      return;
+    }
+    const gone = () => {
+      web.field = null;
+      webFresh();
+      if (!web.keys) inp.blur();
+      showWebType();
+    };
+    // From one field to the next there is a moment without any.
+    if (now) gone(); else web.away = setTimeout(gone, 250);
+  }
+  function showWebType() {
+    const shown = !!web.field || web.keys;
+    if ($("webType").className === (shown ? "" : "hide")) return;
+    $("webType").className = shown ? "" : "hide";
+    webSizeSoon();
+  }
+  // What was typed so far is the page's now: a key like Enter, or another
+  // place in the page, starts over.
+  function webFresh() { web.typed = ""; $("webText").value = ""; }
+  function webKey(key) {
+    webTell({ op: "key", key: key });
+    webFresh();
+  }
+  function webChanged() {
+    const was = web.typed, now = $("webText").value;
+    let i = 0;
+    while (i < was.length && i < now.length && was[i] === now[i]) i++;
+    if (i && /[\uD800-\uDBFF]/.test(was[i - 1])) i--; // never half a character
+    if (was === now) return;
+    web.typed = now;
+    webTell({ op: "type", back: Array.from(was.slice(i)).length, text: now.slice(i) });
+  }
+  function webErase() {
+    const inp = $("webText");
+    if (!inp.value) return webKey("Backspace");
+    inp.value = Array.from(inp.value).slice(0, -1).join("");
+    webChanged();
+  }
+
+  // --- questions of the page ---
+  function webAsk(ev) {
+    const kind = ev.kind, inp = el("input", { className: "field", type: "text", value: ev.value || "" });
+    const answer = (ok) => {
+      web.unanswered = null;
+      closeSheet();
+      webTell(kind === "prompt" && ok ? { op: "answer", ok: ok, text: inp.value } : { op: "answer", ok: ok });
+    };
+    const kids = [el("div", { className: "note", textContent: kind === "beforeunload" ? "What you typed there may be lost." : ev.text })];
+    if (kind === "prompt") { inp.style.marginTop = "10px"; kids.push(inp); }
+    const buttons = [el("button", { className: "primary", textContent: kind === "beforeunload" ? "Leave" : "OK", onclick: () => answer(true) })];
+    if (kind !== "alert") buttons.unshift(el("button", { textContent: kind === "beforeunload" ? "Stay" : "Cancel", onclick: () => answer(false) }));
+    kids.push(el("div", { className: "btns" }, buttons));
+    $("webText").blur();
+    openSheet(kind === "beforeunload" ? "Leave this page?" : "The page says", kids);
+    web.unanswered = () => answer(kind === "alert"); // closed without a choice
+  }
+  function webList(ev) {
+    const pick = (i) => { web.unanswered = null; closeSheet(); webTell({ op: "pick", i: i }); };
+    $("webText").blur();
+    openSheet("Choose", ev.options.map((o, i) =>
+      el("button", { className: "pick" + (i === ev.at ? " on" : ""), disabled: !o[1], textContent: o[0] || " ", onclick: () => pick(i) })));
+    web.unanswered = () => pick(-1);
+  }
+
+  function webWipe() {
+    if (!confirm("Clear the logins, cookies and history of this tab? The browser you use on the computer keeps its own.")) return;
+    webTell({ op: "wipe" });
+  }
+  function webMenu() {
+    const kids = [];
+    const add = (label, note, act) => {
+      kids.push(el("button", { className: "pick", onclick: () => { closeSheet(); act(); } }, [ce("div", "", label), ce("small", "", note)]));
+    };
+    if (web.st.open) {
+      const url = web.st.url;
+      const copy = el("button", { textContent: "Copy" });
+      copy.onclick = () => copyText(url, copy);
+      kids.push(el("div", { className: "lkrow" }, [el("div", { className: "lk", textContent: url }), copy]));
+      add("Type with the keyboard", "For a page that takes keys without a text field.", () => {
+        web.keys = true;
+        showWebType();
+        $("webText").focus();
+      });
+      add("Close the browser", "Frees its memory on the computer; you stay logged in. It also closes by itself 5 minutes after you leave this tab.", () => webTell({ op: "close" }));
+    }
+    add("Clear logins and history", "Of this tab. The browser you use on the computer keeps its own.", webWipe);
+    openSheet(web.st.open ? "This page" : "Web", kids);
+  }
+
+  function initWeb() {
+    if (VIEW_ONLY) return; // the tab is not there
+    const act = (id, name, fn) => { if (name) $(id).innerHTML = icon(name); $(id).addEventListener("click", fn); };
+    act("webBack", "back", () => webTell({ op: "back" }));
+    act("webFwd", "fwd", () => webTell({ op: "forward" }));
+    act("webLoadBtn", "", () => webTell({ op: web.st.loading ? "stop" : "reload" }));
+    act("webMore", "more", webMenu);
+    act("webSay", "", () => { $("webSay").className = "hide"; });
+    const url = $("webUrl"), inp = $("webText");
+    url.addEventListener("focus", () => setTimeout(() => { try { url.setSelectionRange(0, url.value.length); } catch (e) { /* not in focus any more */ } }, 0));
+    url.addEventListener("blur", drawWeb);
+    url.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const to = url.value;
+      url.blur();
+      webOpen(to);
+    });
+    inp.addEventListener("input", webChanged);
+    inp.addEventListener("keydown", (e) => {
+      const key = e.key;
+      if (key !== "Enter" && key !== "Tab" && key !== "Escape" && key !== "ArrowUp" && key !== "ArrowDown" && !(key === "Backspace" && !inp.value)) return;
+      if (e.isComposing) return; // it picks a word, not a line
+      e.preventDefault();
+      webKey(key);
+    });
+    // The tabs make room while the keyboard is open.
+    for (const kind of ["focus", "blur"]) {
+      inp.addEventListener(kind, () => {
+        if (kind === "blur" && web.keys && !web.field) { web.keys = false; showWebType(); }
+        renderTabs();
+        if (!window.visualViewport) syncViewport();
+        webSizeSoon();
+      });
+    }
+    for (const b of [["webErase", "erase", webErase], ["webNext", "next", () => webKey("Tab")], ["webEnter", "enter", () => webKey("Enter")]]) {
+      $(b[0]).innerHTML = icon(b[1]);
+      press($(b[0]), b[2]); // the keyboard stays open
+    }
+    initWebTouch();
   }
 
   // --- folders ---
@@ -3535,20 +4139,44 @@
   }
 
   // --- meters ---
-  // Asked only while the tab is on screen: the computer every 3 seconds, the
-  // plan limits once a minute (Playdown reads them no more often than that).
-  const meters = { sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0 };
+  // The same picture as Playdown's own Meters. Asked only while the tab is on
+  // screen: the computer every 2 seconds (the processes only while that list
+  // is open), the terminals every 10, and the plan limits once a minute
+  // (Playdown reads them no more often than that).
+  const CPU_KEPT = 60; // readings: the last 2 minutes
+  const meters = {
+    sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0,
+    cpu: [], cpuAt: 0, procs: null, by: "cpu", open: false, terms: [], termsAt: 0, box: null,
+  };
 
   function askMeters() {
     clearTimeout(meters.timer);
     const run = ++meters.run;
     const on = () => run === meters.run && view === "meters" && !document.hidden;
     if (!on()) return;
-    rpc("sys_sample").then((r) => { meters.sys = r; meters.why = ""; }, (e) => { meters.why = e.message; }).then(() => {
+    const asked = [rpc("sys_sample").then((r) => {
+      meters.sys = r; meters.why = "";
+      if (typeof r.cpu_busy !== "number") return;
+      // After a while on another tab the line would join two far moments.
+      if (Date.now() - meters.cpuAt > 10000) meters.cpu = [];
+      meters.cpuAt = Date.now();
+      meters.cpu = meters.cpu.concat(Math.max(0, Math.min(1, r.cpu_busy))).slice(-CPU_KEPT);
+    }, (e) => { meters.why = e.message; })];
+    if (meters.open) asked.push(askProcs());
+    if (Date.now() - meters.termsAt > 10000) {
+      meters.termsAt = Date.now();
+      const ids = sessions.filter((s) => !isUi(s)).map((s) => s.id);
+      // An older Playdown or none of these terminals: the part is left out.
+      if (ids.length) asked.push(rpc("agent_meters", { ids: ids }).then((r) => { meters.terms = r || []; }, () => { meters.terms = []; }));
+      else meters.terms = [];
+    }
+    Promise.all(asked).then(() => {
       if (!on()) return;
       renderMeters();
-      // The first answer has no CPU share yet: that takes two readings.
-      if (online()) meters.timer = setTimeout(askMeters, meters.sys && meters.sys.cpu_busy === null ? 1000 : 3000);
+      // A first answer has no CPU share yet: that takes two readings.
+      const top = meters.open && meters.procs && meters.procs.rows && meters.procs.rows[0];
+      const first = (meters.sys && meters.sys.cpu_busy === null) || (top && top.cpu === null);
+      if (online()) meters.timer = setTimeout(askMeters, first ? 1000 : 2000);
     });
     if (Date.now() - meters.limitsAt < 60000) return;
     meters.limitsAt = Date.now();
@@ -3558,15 +4186,18 @@
     }).then(() => { if (view === "meters") renderMeters(); });
   }
 
-  function meterCard(label, value, share, tone, note) {
-    const kids = [el("div", { className: "top" }, [ce("b", "", label), ce("span", "", value)])];
-    if (share !== null) {
-      const fill = ce("i");
-      fill.style.width = Math.round(Math.max(0, Math.min(1, share)) * 100) + "%";
-      kids.push(el("div", { className: "bar " + tone }, [fill]));
-    }
-    if (note) kids.push(ce("div", "mnote", note));
-    return el("div", { className: "card2" }, kids);
+  function askProcs() {
+    const by = meters.by;
+    return rpc("top_processes", { by: by, limit: 10 }).then((r) => { if (by === meters.by) meters.procs = r; }, (e) => { meters.procs = { why: e.message }; });
+  }
+
+  const percent = (share) => (typeof share === "number" ? Math.round(Math.max(0, Math.min(1, share)) * 100) + "%" : "…");
+  const healthOf = (share, warn, critical) => (share >= (critical || 0.9) ? "critical" : share >= (warn || 0.7) ? "warn" : "ok");
+  const SVG = "http://www.w3.org/2000/svg";
+  function shape(tag, attrs) {
+    const n = document.createElementNS(SVG, tag);
+    for (const k of Object.keys(attrs)) n.setAttribute(k, attrs[k]);
+    return n;
   }
 
   function until(sec) {
@@ -3574,48 +4205,169 @@
     return m < 60 ? m + "m" : m < 1440 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : Math.floor(m / 1440) + "d " + Math.floor((m % 1440) / 60) + "h";
   }
 
-  function limitCard(label, w) {
-    // The reading is from before this window started over.
-    if (w.resets_at && w.resets_at * 1000 < Date.now()) return meterCard(label, "-", null, "", "Started over since the last reading.");
-    const left = Math.max(0, 100 - w.used_percentage);
-    return meterCard(label, Math.round(left) + "% left", left / 100, left <= 10 ? "bad" : left <= 30 ? "warn" : "", w.resets_at ? "Resets in " + until(w.resets_at) : "");
+  // A ring of 28 pieces over three quarters of a circle, lit up to the value.
+  const PIECES = 28;
+  function gauge(label, share, health, note) {
+    const at = (deg) => (50 + 41 * Math.cos(deg * Math.PI / 180)).toFixed(2) + " " + (50 + 41 * Math.sin(deg * Math.PI / 180)).toFixed(2);
+    const svg = shape("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+    const lit = Math.round(Math.max(0, Math.min(1, share || 0)) * PIECES), step = 270 / PIECES;
+    for (let i = 0; i < PIECES; i++) {
+      svg.appendChild(shape("path", { class: i < lit ? "on" : "", d: `M ${at(135 + i * step + 1.3)} A 41 41 0 0 1 ${at(135 + (i + 1) * step - 1.3)}` }));
+    }
+    return el("div", { className: "mt-gauge h-" + health }, [
+      svg, el("div", { className: "mid" }, [ce("b", "", percent(share)), ce("i", "", label)]), ce("div", "mt-sub", note),
+      el("div", { className: "mt-state" }, [ce("span", "mt-dot"), { ok: "Normal", warn: "Busy", critical: "Critical" }[health]]),
+    ]);
   }
 
-  function drawLimits(root, title, l, none) {
-    const box = ce("div", "sect");
-    box.appendChild(ce("h2", "", title));
-    if (l.five_hour) box.appendChild(limitCard("5-hour limit", l.five_hour));
-    if (l.seven_day) box.appendChild(limitCard("Weekly limit", l.seven_day));
-    if (!l.five_hour && !l.seven_day) box.appendChild(ce("div", "card2", none));
-    else if (l.at) box.appendChild(ce("div", "ver", "Read " + ago(l.at)));
-    root.appendChild(box);
+  function drawComputer(box) {
+    const s = meters.sys;
+    if (!s) return;
+    const last = meters.cpu.slice(-5);
+    const smooth = last.length ? last.reduce((a, b) => a + b, 0) / last.length : 0;
+    const row = el("div", { className: "mt-gauges" }, [gauge("CPU", s.cpu_busy, healthOf(smooth), s.cores ? s.cores + " cores" : "")]);
+    if (s.mem_total && typeof s.mem_used === "number") {
+      const gb = (n) => (n / 1073741824).toFixed(1), share = s.mem_used / s.mem_total;
+      // macOS says itself how it is doing: a full memory is normal there.
+      const health = s.pressure ? { warn: "warn", critical: "critical" }[s.pressure] || "ok" : healthOf(share, 0.85, 0.95);
+      row.appendChild(gauge("MEMORY", share, health, gb(s.mem_used) + "/" + gb(s.mem_total) + " GB"));
+    }
+    box.appendChild(row);
+    const svg = shape("svg", { viewBox: "0 0 60 30", preserveAspectRatio: "none", "aria-hidden": "true" });
+    svg.appendChild(shape("line", { x1: 0, x2: 60, y1: 9, y2: 9 }));
+    const n = meters.cpu.length;
+    if (n > 1) {
+      const x = (i) => (60 * (i + CPU_KEPT - n) / (CPU_KEPT - 1)).toFixed(2);
+      const line = meters.cpu.map((v, i) => x(i) + "," + (29 - v * 28).toFixed(2)).join(" ");
+      svg.appendChild(shape("polygon", { points: `${x(0)},30 ${line} ${x(n - 1)},30` }));
+      svg.appendChild(shape("polyline", { points: line }));
+    }
+    box.appendChild(el("div", { className: "mt-box mt-spark" }, [
+      el("div", { className: "mt-line" }, [ce("span", "mt-small", "CPU, last 2 min"), ce("span", "mt-num", n ? percent(smooth) : "…")]), svg,
+    ]));
+  }
+
+  // Only to look at: ending a process stays on the computer.
+  function drawProcs(box) {
+    if (!meters.open) return;
+    const p = meters.procs;
+    if (!p || p.why || !p.supported) {
+      box.appendChild(ce("div", "mt-box mt-small", !p ? "Reading…" : p.why || "Not available on this computer yet."));
+      return;
+    }
+    const mem = (n) => (n < 1073741824 ? Math.round(n / 1048576) + " MB" : (n / 1073741824).toFixed(1) + " GB");
+    const cpu = (v) => (typeof v !== "number" ? "…" : v < 0.1 ? (v * 100).toFixed(1) + "%" : Math.round(v * 100) + "%");
+    const list = ce("div", "mt-box mt-list");
+    for (const r of p.rows || []) {
+      const who = el("div", {}, [ce("span", "mt-name", r.name)]);
+      if (r.app && r.name.indexOf(r.app) !== 0) who.appendChild(ce("span", "mt-small", r.app));
+      const first = meters.by === "cpu";
+      list.appendChild(el("div", { className: "mt-line" }, [who, el("div", {}, [
+        ce("div", "mt-num", first ? cpu(r.cpu) : mem(r.mem)), ce("div", "mt-small", first ? mem(r.mem) : cpu(r.cpu) + " CPU"),
+      ])]));
+    }
+    box.appendChild(list);
+  }
+
+  // Shown as what is left: the number that decides whether to keep going.
+  function limitRow(label, w, minutes) {
+    const over = w.resets_at && w.resets_at * 1000 < Date.now();
+    const used = Math.max(0, Math.min(1, w.used_percentage / 100)), left = 1 - used;
+    const top = el("div", { className: "mt-line" }, [ce("span", "mt-small", label)]);
+    const row = el("div", { className: "mt-win h-" + (over ? "ok" : healthOf(used)) }, [top]);
+    if (over) { // the reading is from before this window started over
+      row.appendChild(ce("div", "mt-small", "Started over since the last reading."));
+      return row;
+    }
+    top.appendChild(el("span", { className: "mt-num" }, [percent(left) + " ", ce("small", "", "left")]));
+    const fill = ce("i"), bar = el("div", { className: "mt-meter" }, [fill]);
+    fill.style.width = left * 100 + "%";
+    const foot = el("div", { className: "mt-line mt-small" }, [ce("span", "", w.resets_at ? "resets in " + until(w.resets_at) : "reset time not known")]);
+    if (w.resets_at) {
+      const timeLeft = Math.max(0, Math.min(1, (w.resets_at * 1000 - Date.now()) / 60000 / minutes));
+      const mark = ce("u");
+      mark.style.left = timeLeft * 100 + "%";
+      bar.appendChild(mark);
+      // Too early in the window to judge the pace.
+      if (timeLeft < 0.9) foot.appendChild(used > 1 - timeLeft ? ce("span", "mt-may", "may run out") : ce("span", "", "on track"));
+    }
+    row.appendChild(bar); row.appendChild(foot);
+    return row;
+  }
+
+  function drawPlan(box, title, l, none, extra) {
+    const has = l.five_hour || l.seven_day;
+    const old = l.at && Date.now() / 1000 - l.at > 900;
+    const badge = has ? el("span", { className: "mt-badge h-" + (old ? "warn" : "ok") }, [ce("span", "mt-dot"), old ? "Older reading" : "Live"]) :
+      ce("span", "mt-badge", l.logged_in === false ? "Log in" : "Waiting");
+    const card = el("div", { className: "mt-box" }, [el("div", { className: "mt-line" }, [ce("b", "", title), badge])]);
+    if (l.five_hour) card.appendChild(limitRow("5-hour", l.five_hour, 300));
+    if (l.seven_day) card.appendChild(limitRow("Weekly", l.seven_day, 10080));
+    if (!has) card.appendChild(ce("div", "mt-small", none));
+    if (extra) card.appendChild(extra);
+    if (has && l.at) card.appendChild(ce("div", "mt-small mt-part", "Read " + ago(l.at)));
+    box.appendChild(card);
+  }
+
+  // How full the context of each terminal that runs Claude Code is.
+  function drawTerms() {
+    const k = (n) => (n < 1000 ? String(n) : n < 1000000 ? Math.round(n / 1000) + "k" : (n / 1000000).toFixed(1) + "M");
+    const part = ce("div", "mt-part");
+    for (const m of meters.terms) {
+      const s = sessions.find((x) => x.id === m.id);
+      if (!s || !m.context_size || typeof m.context_used !== "number") continue;
+      const share = Math.min(1, m.context_used / m.context_size), fill = ce("i");
+      fill.style.width = share * 100 + "%";
+      if (!part.firstChild) part.appendChild(ce("div", "mt-small", "Terminals, context in use"));
+      part.appendChild(el("div", { className: "mt-win h-" + healthOf(share) }, [
+        el("div", { className: "mt-line" }, [ce("span", "mt-name", name(s)), ce("span", "mt-badge", String(m.model || "").replace(/^claude-/, "") || "Claude")]),
+        el("div", { className: "mt-meter thin" }, [fill]),
+        el("div", { className: "mt-line mt-small" }, [ce("span", "", k(m.context_used) + " / " + k(m.context_size)), ce("span", "", typeof m.cost_usd === "number" ? "$" + m.cost_usd.toFixed(2) : "")]),
+      ]));
+    }
+    return part.firstChild ? part : null;
+  }
+
+  // What can be tapped is made once and stays: a tap that starts on a button
+  // drawn anew before the finger is up would be lost.
+  function metersBox() {
+    if (meters.box) return meters.box;
+    const b = meters.box = { why: ce("div"), empty: ce("div", "empty", "Loading…"), sys: ce("div"), procs: ce("div"), plans: ce("div") };
+    const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
+    b.fold = el("button", { className: "mt-fold", onclick: () => { meters.open = !meters.open; meters.procs = null; renderMeters(); askMeters(); } });
+    b.fold.innerHTML = chev;
+    b.fold.appendChild(document.createTextNode("TOP PROCESSES"));
+    b.by = {};
+    const pick = (by) => { meters.by = by; meters.procs = null; renderMeters(); askMeters(); };
+    b.seg = el("div", { className: "mt-seg" }, ["cpu", "mem"].map((by) => (b.by[by] = el("button", { textContent: by === "cpu" ? "CPU" : "RAM", onclick: () => pick(by) }))));
+    b.rest = el("div", {}, [
+      el("div", { className: "mt-head" }, [ce("h2", "", "COMPUTER")]), b.sys,
+      el("div", { className: "mt-head" }, [b.fold, b.seg]), b.procs,
+      el("div", { className: "mt-head" }, [ce("h2", "", "PLAN LIMITS")]), b.plans,
+    ]);
+    $("viewMeters").appendChild(el("div", {}, [b.why, b.empty, b.rest]));
+    return b;
   }
 
   function renderMeters() {
-    const root = $("viewMeters");
-    const at = root.scrollTop;
-    root.innerHTML = "";
-    if (meters.why) root.appendChild(ce("div", "away", meters.why));
-    const s = meters.sys, l = meters.limits;
-    if (!s && !l && !meters.why) root.appendChild(ce("div", "empty", "Loading…"));
-    if (s) {
-      const box = ce("div", "sect");
-      box.appendChild(ce("h2", "", "COMPUTER"));
-      const busy = s.cpu_busy;
-      box.appendChild(meterCard("CPU", busy === null ? "…" : Math.round(busy * 100) + "%", busy || 0, busy >= 0.9 ? "bad" : busy >= 0.7 ? "warn" : "", s.cores + " cores"));
-      if (s.mem_total && s.mem_used !== null) {
-        const gb = (n) => (n / 1073741824).toFixed(1);
-        const state = { normal: "Pressure: normal", warn: "Pressure: high", critical: "Pressure: critical" }[s.pressure] || "";
-        box.appendChild(meterCard("Memory", gb(s.mem_used) + " / " + gb(s.mem_total) + " GB", s.mem_used / s.mem_total, s.pressure === "critical" ? "bad" : s.pressure === "warn" ? "warn" : "", state));
-      }
-      root.appendChild(box);
-    }
+    const b = metersBox(), l = meters.limits;
+    const known = meters.sys || l;
+    b.why.className = meters.why ? "away" : "hide";
+    b.why.textContent = meters.why;
+    b.empty.className = known || meters.why ? "hide" : "empty";
+    b.rest.className = known ? "" : "hide";
+    b.fold.className = "mt-fold" + (meters.open ? " open" : "");
+    b.fold.setAttribute("aria-expanded", String(meters.open));
+    b.seg.className = meters.open ? "mt-seg" : "hide";
+    for (const by of Object.keys(b.by)) b.by[by].className = by === meters.by ? "on" : "";
+    b.sys.innerHTML = b.procs.innerHTML = b.plans.innerHTML = "";
+    drawComputer(b.sys);
+    drawProcs(b.procs);
     if (l) {
       const connect = (who) => `No reading yet. Open Meters in Playdown on the computer and connect ${who}.`;
-      if (l.claude) drawLimits(root, "CLAUDE CODE", l.claude, connect("Claude Code"));
-      if (l.codex) drawLimits(root, "CODEX", l.codex, l.codex.logged_in === false ? "Not logged in on the computer." : connect("Codex"));
-    } else if (meters.limitsWhy && !meters.why) root.appendChild(ce("div", "card2", "Plan limits: " + meters.limitsWhy));
-    root.scrollTop = at;
+      if (l.claude) drawPlan(b.plans, "Claude Code", l.claude, connect("Claude Code"), drawTerms());
+      if (l.codex) drawPlan(b.plans, "Codex", l.codex, l.codex.logged_in === false ? "Not logged in on the computer." : connect("Codex"));
+    } else b.plans.appendChild(ce("div", "mt-box mt-small", meters.limitsWhy || "Reading…"));
   }
 
   // --- an app on the home screen ---------------------------------------------
@@ -4009,6 +4761,7 @@
         if (stalePage(ev.version, ev.view_only)) return;
         tsHost = ev.tailscale || "";
         homeDir = ev.home || "";
+        webNo = ev.web || "";
         refreshTab(); // it may have asked while the computer was away
         // Renamed on the computer since this page last asked.
         if (device && ev.device && ev.device !== device.name) {
@@ -4074,6 +4827,7 @@
   initQuick();
   initChat();
   initTabs();
+  initWeb();
   // The link of this run connects as always. Without one, the HTTPS address
   // lets a paired device in or asks for a code, and any other address needs
   // the link.
