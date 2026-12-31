@@ -10,7 +10,7 @@
 //! connection that asked and to no other.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
@@ -380,64 +380,71 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
                     let mut lines = BufReader::new(read_half).lines();
                     // Whether this Playdown knows `detach` (its greeting says
                     // so). Until it has greeted us, it is taken not to.
-                    let mut playdown_detaches = false;
-                    loop {
-                        tokio::select! {
-                            line = lines.next_line() => {
-                                match line {
-                                    Ok(Some(line)) => {
-                                        // Playdown dropped us on purpose (the user
-                                        // hit Disconnect): stop, don't reconnect -
-                                        // that is the whole point of the button.
-                                        if line.contains("\"ev\":\"bye\"") {
-                                            use std::io::Write;
-                                            let _ = writeln!(
-                                                std::io::stderr(),
-                                                "[bridge] disconnected by Playdown - exiting"
-                                            );
-                                            std::process::exit(0);
-                                        }
-                                        // Playdown saying hello to us: not for the apps.
-                                        if is_playdown_greeting(&line) {
-                                            playdown_detaches = greeting_has_detach(&line);
-                                            continue;
-                                        }
-                                        // An answer to one app: for it alone.
-                                        if let Some(whose) = for_one_device(&line) {
-                                            if let Some(cid) = whose {
-                                                hub2.answer(cid, line);
-                                            }
-                                            continue;
-                                        }
-                                        if line.contains("\"ev\":\"sessions\"") {
-                                            *hub2.last_sessions.lock().unwrap() = Some(line.clone());
-                                        }
-                                        if line.contains("\"ev\":\"workspaces\"") {
-                                            *hub2.last_workspaces.lock().unwrap() = Some(line.clone());
-                                        }
-                                        let _ = hub2.events.send(line);
+                    let playdown_detaches = AtomicBool::new(false);
+                    // Reading goes on while something is being written: Playdown
+                    // reads nothing while it writes, and with both of us at it
+                    // each would wait for the other for good.
+                    let reads = async {
+                        // Until Playdown closed / bridge off
+                        while let Ok(Some(line)) = lines.next_line().await {
+                            // Playdown dropped us on purpose (the user
+                            // hit Disconnect): stop, don't reconnect -
+                            // that is the whole point of the button.
+                            if line.contains("\"ev\":\"bye\"") {
+                                use std::io::Write;
+                                let _ = writeln!(
+                                    std::io::stderr(),
+                                    "[bridge] disconnected by Playdown - exiting"
+                                );
+                                std::process::exit(0);
+                            }
+                            // Playdown saying hello to us: not for the apps.
+                            if is_playdown_greeting(&line) {
+                                playdown_detaches.store(greeting_has_detach(&line), Ordering::Relaxed);
+                                continue;
+                            }
+                            // An answer to one app: for it alone.
+                            if let Some(whose) = for_one_device(&line) {
+                                if let Some(cid) = whose {
+                                    hub2.answer(cid, line);
+                                }
+                                continue;
+                            }
+                            if line.contains("\"ev\":\"sessions\"") {
+                                *hub2.last_sessions.lock().unwrap() = Some(line.clone());
+                            }
+                            if line.contains("\"ev\":\"workspaces\"") {
+                                *hub2.last_workspaces.lock().unwrap() = Some(line.clone());
+                            }
+                            let _ = hub2.events.send(line);
+                        }
+                    };
+                    // Whether nobody has anything to say any more.
+                    let writes = async {
+                        loop {
+                            let text = tokio::select! {
+                                out = to_rx.recv() => {
+                                    let Some(msg) = out else { return true };
+                                    // An older Playdown would answer it with an
+                                    // error for every app: it has no cover to lift.
+                                    if !playdown_detaches.load(Ordering::Relaxed) && is_detach(&msg) {
+                                        continue;
                                     }
-                                    _ => break, // Playdown closed / bridge off
+                                    format!("{msg}\n")
                                 }
-                            }
-                            out = to_rx.recv() => {
-                                let Some(msg) = out else { return };
-                                // An older Playdown would answer it with an
-                                // error for every app: it has no cover to lift.
-                                if !playdown_detaches && is_detach(&msg) {
-                                    continue;
-                                }
-                                if write.write_all(format!("{msg}\n").as_bytes()).await.is_err() {
-                                    break;
-                                }
-                            }
-                            _ = hub2.ui_changed.notified() => {
-                                let ui = hub2.ui_sync(&mut told);
-                                if !ui.is_empty() && write.write_all(ui.as_bytes()).await.is_err() {
-                                    break;
-                                }
+                                _ = hub2.ui_changed.notified() => hub2.ui_sync(&mut told),
+                            };
+                            if write.write_all(text.as_bytes()).await.is_err() {
+                                return false;
                             }
                         }
+                    };
+                    let over = tokio::select! {
+                        () = reads => false,
+                        over = writes => over,
+                    };
+                    if over {
+                        return;
                     }
                     hub2.set_up(false);
                     eprintln!("[bridge] disconnected — retrying");
@@ -699,5 +706,34 @@ mod tests {
         h.ui_sync(&mut HashSet::new());
         // Its line was for the old connection: a new one starts whole.
         assert_eq!(h.ui_sync(&mut HashSet::new()), lines(&[("ui_attach", "s1")]));
+    }
+
+    #[tokio::test]
+    async fn it_reads_while_playdown_reads_nothing() {
+        use tokio::io::AsyncReadExt;
+        let at = std::env::temp_dir().join(format!("pdr-both-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&at);
+        let listener = tokio::net::UnixListener::bind(&at).unwrap();
+        let hub = start(at.to_str().unwrap().into(), false);
+        let (mut playdown, _) = listener.accept().await.unwrap();
+        let mut events = hub.events.subscribe();
+        // Far more than the system holds on its way, in both directions.
+        let long = "x".repeat(4 << 20);
+        hub.to_bridge.send(long.clone()).await.unwrap();
+        let both = async {
+            // It begins to come, and then Playdown has something to say first.
+            let mut read = vec![0; 1000];
+            playdown.read_exact(&mut read).await.unwrap();
+            playdown.write_all(format!("{long}\n").as_bytes()).await.unwrap();
+            let mut playdown = BufReader::new(playdown);
+            while !read.ends_with(b"xx\n") {
+                read.clear();
+                playdown.read_until(b'\n', &mut read).await.unwrap();
+            }
+        };
+        let done = tokio::time::timeout(std::time::Duration::from_secs(20), both).await;
+        std::fs::remove_file(&at).unwrap();
+        assert!(done.is_ok(), "each waits for the other");
+        while events.recv().await.unwrap() != long {}
     }
 }
