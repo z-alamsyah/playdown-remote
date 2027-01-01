@@ -23,6 +23,8 @@ mod web;
 mod webmarks;
 mod webtab;
 
+use std::net::IpAddr;
+
 use rand::RngCore;
 
 fn help() -> ! {
@@ -58,7 +60,7 @@ fn help() -> ! {
 /// "lan" | "tailscale".
 fn addresses(port: u16, token: &str) -> Vec<(String, String)> {
     let mut urls: Vec<(String, String)> = Vec::new();
-    if let Ok(ip) = local_ip_address::local_ip() {
+    if let Some(ip) = local_ip() {
         urls.push((format!("http://{ip}:{port}/#t={token}"), "lan".into()));
     }
     // Tailscale interfaces (100.x.y.z) get their own entry.
@@ -75,7 +77,7 @@ fn addresses(port: u16, token: &str) -> Vec<(String, String)> {
 pub(crate) fn app_addrs(port: u16) -> Vec<(String, &'static str)> {
     let mut addrs: Vec<(String, &'static str)> =
         tailscale_ips().into_iter().map(|ip| (format!("{ip}:{port}"), "tailscale")).collect();
-    if let Ok(ip) = local_ip_address::local_ip() {
+    if let Some(ip) = local_ip() {
         let addr = format!("{ip}:{port}");
         if ip.is_ipv4() && !addrs.iter().any(|(known, _)| *known == addr) {
             addrs.push((addr, "lan"));
@@ -120,17 +122,37 @@ fn host_name() -> String {
     }
 }
 
+/// The addresses of this computer, loopback left out, in the system's order.
+/// Asked for every few seconds and with every request, so nothing may stay
+/// behind: a list that macOS never got back was some 400 MB a day.
+#[cfg(target_os = "macos")]
+fn own_addrs() -> Vec<IpAddr> {
+    let all = if_addrs::get_if_addrs().unwrap_or_default();
+    all.into_iter().filter(|i| !i.is_loopback()).map(|i| i.ip()).collect()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn own_addrs() -> Vec<IpAddr> {
+    let all = local_ip_address::list_afinet_netifas().unwrap_or_default();
+    all.into_iter().map(|(_, ip)| ip).filter(|ip| !ip.is_loopback()).collect()
+}
+
+/// This computer's IPv4 address on its network, if it is on one.
+#[cfg(target_os = "macos")]
+pub(crate) fn local_ip() -> Option<IpAddr> {
+    own_addrs().into_iter().find(IpAddr::is_ipv4)
+}
+
+/// On Linux the address that its default route goes out from: the first one
+/// in the list may belong to a container network.
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn local_ip() -> Option<IpAddr> {
+    local_ip_address::local_ip().ok()
+}
+
 /// This machine's Tailscale IPv4 addresses (100.x.y.z), if any.
-pub(crate) fn tailscale_ips() -> Vec<std::net::IpAddr> {
-    local_ip_address::list_afinet_netifas()
-        .map(|ifaces| {
-            ifaces
-                .into_iter()
-                .map(|(_, ip)| ip)
-                .filter(|ip| ip.is_ipv4() && ip.to_string().starts_with("100."))
-                .collect()
-        })
-        .unwrap_or_default()
+pub(crate) fn tailscale_ips() -> Vec<IpAddr> {
+    own_addrs().into_iter().filter(|ip| ip.is_ipv4() && ip.to_string().starts_with("100.")).collect()
 }
 
 pub(crate) fn qr_art(url: &str) -> Option<String> {
@@ -394,6 +416,26 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The memory that is handed out to this process right now.
+    #[cfg(target_os = "macos")]
+    fn in_use() -> usize {
+        // SAFETY: only reads the allocator's own counters.
+        unsafe { libc::mstats() }.bytes_used
+    }
+
+    /// Every call once left the whole list of addresses behind (some 10 KB).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn asking_for_the_addresses_leaves_no_memory_behind() {
+        let before = in_use();
+        for _ in 0..3000 {
+            tailscale_ips();
+            local_ip();
+        }
+        let grown = in_use().saturating_sub(before);
+        assert!(grown < 10 << 20, "{} KB left behind by 6000 calls", grown / 1024);
+    }
 
     #[test]
     fn a_given_name_is_cleaned_and_an_empty_one_is_no_name() {

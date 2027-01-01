@@ -356,7 +356,7 @@ fn way_in(peer: &SocketAddr, headers: &HeaderMap) -> &'static str {
     // Tailscale's addresses are 100.64.0.0/10. A network may hand those out
     // itself (some providers do): when our own address on the network is one
     // of them, such a peer proves nothing, and is taken for the lesser.
-    let lan_is_cgnat = matches!(local_ip_address::local_ip(), Ok(std::net::IpAddr::V4(own)) if cgnat(own) && !crate::tailscale_ips().contains(&std::net::IpAddr::V4(own)));
+    let lan_is_cgnat = matches!(crate::local_ip(), Some(std::net::IpAddr::V4(own)) if cgnat(own) && !crate::tailscale_ips().contains(&std::net::IpAddr::V4(own)));
     if cgnat(ip) && !crate::tailscale_ips().is_empty() && !lan_is_cgnat {
         "tailscale"
     } else {
